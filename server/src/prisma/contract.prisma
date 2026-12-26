@@ -1,0 +1,70 @@
+
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model Organization {
+  id        String       @id @onCreate(uuid())
+  name      String
+  slug      String       @unique
+  createdAt DateTime     @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  memberships Membership[]
+  modules     OrganizationModule[]
+}
+
+model User {
+  id        String       @id @onCreate(uuid())
+  email     String       @unique
+  name      String?
+  createdAt DateTime     @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  memberships Membership[]
+}
+
+model Membership {
+  id             String         @id @onCreate(uuid())
+  role           MembershipRole @default(MEMBER)
+  organizationId String
+  userId         String
+  createdAt      DateTime       @default(now()) @onCreate(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+
+  @@unique([organizationId, userId])
+}
+
+model Module {
+  id          String   @id @onCreate(uuid())
+  key         String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now()) @onCreate(now())
+
+  organizations OrganizationModule[]
+}
+
+model OrganizationModule {
+  id             String       @id @onCreate(uuid())
+  organizationId String
+  moduleId       String
+  enabled        Boolean      @default(true)
+  enabledAt      DateTime     @default(now()) @onCreate(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  module       Module       @relation(fields: [moduleId], references: [id])
+
+  @@unique([organizationId, moduleId])
+}
