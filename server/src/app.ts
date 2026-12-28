@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import healthRoutes from './core/routes/health.routes.js';
 import { errorHandler } from './core/middleware/error.middleware.js';
 import organizationRoutes from './modules/organizations/organization.routes.js';
+import userRoutes from './modules/users/user.routes.js';
+import membershipRoutes from './modules/memberships/membership.routes.js';
 
 const app = express();
 
@@ -13,6 +15,8 @@ app.use(express.json());
 
 app.use('/api/v1', healthRoutes);
 app.use('/api/v1/organizations', organizationRoutes);
+app.use('/api/v1/organizations/:organizationId/members', membershipRoutes);
+app.use('/api/v1/users', userRoutes);
 
 app.use(errorHandler);
 export default app;
