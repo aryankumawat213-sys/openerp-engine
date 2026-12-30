@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { requireAuth } from '../../core/middleware/require-auth.middleware.js';
+import { requireOrgPermission } from '../../core/middleware/require-rbac.middleware.js';
 import { parseOrThrow } from '../../core/validation/parse.js';
 import {
   enableOrganizationModuleSchema,
@@ -13,7 +15,9 @@ const router = Router({
   mergeParams: true,
 });
 
-router.get('/', async (req, res) => {
+router.use(requireAuth);
+
+router.get('/', requireOrgPermission('modules:read'), async (req, res) => {
   const { organizationId } = parseOrThrow(
     organizationParamSchema,
     req.params,
@@ -36,7 +40,7 @@ router.get('/', async (req, res) => {
   });
 });
 
-router.post('/', async (req, res) => {
+router.post('/', requireOrgPermission('modules:manage'), async (req, res) => {
   const { organizationId } = parseOrThrow(
     organizationParamSchema,
     req.params,
@@ -59,7 +63,7 @@ router.post('/', async (req, res) => {
   });
 });
 
-router.patch('/:moduleKey', async (req, res) => {
+router.patch('/:moduleKey', requireOrgPermission('modules:manage'), async (req, res) => {
   const { organizationId, moduleKey } = parseOrThrow(
     organizationModuleParamSchema,
     req.params,
@@ -83,7 +87,7 @@ router.patch('/:moduleKey', async (req, res) => {
   });
 });
 
-router.delete('/:moduleKey', async (req, res) => {
+router.delete('/:moduleKey', requireOrgPermission('modules:manage'), async (req, res) => {
   const { organizationId, moduleKey } = parseOrThrow(
     organizationModuleParamSchema,
     req.params,

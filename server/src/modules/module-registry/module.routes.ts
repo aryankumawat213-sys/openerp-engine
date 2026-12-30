@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireAuth } from '../../core/middleware/require-auth.middleware.js';
 import { parseOrThrow } from '../../core/validation/parse.js';
 import {
   createModuleSchema,
@@ -8,6 +9,8 @@ import {
 import { moduleRegistryService } from './module-registry.service.js';
 
 const router = Router();
+
+router.use(requireAuth);
 
 router.get('/', async (_req, res) => {
   const modules = await moduleRegistryService.listModules();

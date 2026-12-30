@@ -24,11 +24,12 @@ model Organization {
 }
 
 model User {
-  id        String       @id @onCreate(uuid())
-  email     String       @unique
-  name      String?
-  createdAt DateTime     @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  id           String       @id @onCreate(uuid())
+  email        String       @unique
+  name         String?
+  passwordHash String?
+  createdAt    DateTime     @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
 
   memberships Membership[]
 }

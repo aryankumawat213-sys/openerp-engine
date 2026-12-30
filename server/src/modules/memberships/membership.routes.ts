@@ -1,12 +1,17 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { MEMBERSHIP_ROLES } from '../../core/auth/permissions.js';
 import { AppError } from '../../core/errors/app-error.js';
+import { requireAuth } from '../../core/middleware/require-auth.middleware.js';
+import { requireOrgPermission } from '../../core/middleware/require-rbac.middleware.js';
 import { parseOrThrow, uuidSchema } from '../../core/validation/parse.js';
 import { db } from '../../prisma/db.js';
 
 const router = Router({
   mergeParams: true,
 });
+
+router.use(requireAuth);
 
 const organizationParamSchema = z.object({
   organizationId: uuidSchema,
@@ -19,20 +24,35 @@ const membershipParamSchema = z.object({
 
 const createMembershipSchema = z.object({
   userId: uuidSchema,
-  role: z.enum(['OWNER', 'ADMIN', 'MEMBER']).default('MEMBER'),
+  role: z.enum(MEMBERSHIP_ROLES).default('MEMBER'),
 });
 
 const updateMembershipRoleSchema = z.object({
-  role: z.enum(['OWNER', 'ADMIN', 'MEMBER']),
+  role: z.enum(MEMBERSHIP_ROLES),
 });
 
-router.post('/', async (req, res) => {
+async function countOwners(organizationId: string): Promise<number> {
+  const owners = await db.orm.public.Membership.where({
+    organizationId,
+    role: 'OWNER',
+  })
+    .select('id')
+    .all();
+
+  return owners.length;
+}
+
+router.post('/', requireOrgPermission('members:manage'), async (req, res) => {
   const { organizationId } = parseOrThrow(
     organizationParamSchema,
     req.params,
     'Invalid organization ID'
   );
   const data = parseOrThrow(createMembershipSchema, req.body, 'Invalid membership data');
+
+  if (data.role === 'OWNER' && req.membership!.role !== 'OWNER') {
+    throw AppError.forbidden('Only an organization OWNER can assign the OWNER role');
+  }
 
   const membership = await db.orm.public.Membership.create({
     organizationId,
@@ -46,7 +66,7 @@ router.post('/', async (req, res) => {
   });
 });
 
-router.get('/', async (req, res) => {
+router.get('/', requireOrgPermission('members:read'), async (req, res) => {
   const { organizationId } = parseOrThrow(
     organizationParamSchema,
     req.params,
@@ -62,7 +82,7 @@ router.get('/', async (req, res) => {
   });
 });
 
-router.patch('/:userId', async (req, res) => {
+router.patch('/:userId', requireOrgPermission('members:manage'), async (req, res) => {
   const { organizationId, userId } = parseOrThrow(
     membershipParamSchema,
     req.params,
@@ -70,14 +90,33 @@ router.patch('/:userId', async (req, res) => {
   );
   const { role } = parseOrThrow(updateMembershipRoleSchema, req.body, 'Invalid membership role');
 
+  const existing = await db.orm.public.Membership.where({
+    organizationId,
+    userId,
+  }).first();
+
+  if (!existing) {
+    throw AppError.notFound('Membership not found');
+  }
+
+  if (
+    (existing.role === 'OWNER' || role === 'OWNER') &&
+    req.membership!.role !== 'OWNER'
+  ) {
+    throw AppError.forbidden('Only an organization OWNER can grant or modify OWNER roles');
+  }
+
+  if (existing.role === 'OWNER' && role !== 'OWNER') {
+    const ownerCount = await countOwners(organizationId);
+    if (ownerCount <= 1) {
+      throw AppError.conflict('Cannot demote the last OWNER of an organization');
+    }
+  }
+
   const membership = await db.orm.public.Membership.where({
     organizationId,
     userId,
   }).updateFirst({ role });
-
-  if (!membership) {
-    throw AppError.notFound('Membership not found');
-  }
 
   res.status(200).json({
     success: true,
@@ -85,21 +124,37 @@ router.patch('/:userId', async (req, res) => {
   });
 });
 
-router.delete('/:userId', async (req, res) => {
+router.delete('/:userId', requireOrgPermission('members:manage'), async (req, res) => {
   const { organizationId, userId } = parseOrThrow(
     membershipParamSchema,
     req.params,
     'Invalid membership parameters'
   );
 
-  const membership = await db.orm.public.Membership.where({
+  const existing = await db.orm.public.Membership.where({
+    organizationId,
+    userId,
+  }).first();
+
+  if (!existing) {
+    throw AppError.notFound('Membership not found');
+  }
+
+  if (existing.role === 'OWNER' && req.membership!.role !== 'OWNER') {
+    throw AppError.forbidden('Only an organization OWNER can remove another OWNER');
+  }
+
+  if (existing.role === 'OWNER') {
+    const ownerCount = await countOwners(organizationId);
+    if (ownerCount <= 1) {
+      throw AppError.conflict('Cannot remove the last OWNER of an organization');
+    }
+  }
+
+  await db.orm.public.Membership.where({
     organizationId,
     userId,
   }).deleteFirst();
-
-  if (!membership) {
-    throw AppError.notFound('Membership not found');
-  }
 
   res.status(200).json({
     success: true,
