@@ -1,143 +1,94 @@
-
 import { Router } from 'express';
 import { z } from 'zod';
+import { AppError } from '../../core/errors/app-error.js';
+import { parseOrThrow, uuidSchema } from '../../core/validation/parse.js';
 import { db } from '../../prisma/db.js';
 
 const router = Router();
 
-const userSchema = z.object({
+const idParamSchema = z.object({
+  id: uuidSchema,
+});
+
+const createUserSchema = z.object({
   email: z.string().trim().email().toLowerCase(),
-  name: z.string().trim().min(2).max(100).optional()
+  name: z.string().trim().min(2).max(100).optional(),
 });
 
-router.post('/', async (req, res, next) => {
-  try {
-    const result = userSchema.safeParse(req.body);
+const updateUserSchema = createUserSchema
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one field must be provided',
+  });
 
-    if (!result.success) {
-      res.status(400).json({
-        success: false,
-        message: 'Invalid user data',
-        errors: result.error.issues
-      });
-      return;
-    }
+router.post('/', async (req, res) => {
+  const data = parseOrThrow(createUserSchema, req.body, 'Invalid user data');
 
-    const user = await db.orm.public.User.create({
-      email: result.data.email,
-      name: result.data.name
-    });
+  const user = await db.orm.public.User.create({
+    email: data.email,
+    name: data.name,
+  });
 
-    res.status(201).json({
-      success: true,
-      data: user
-    });
-  } catch (error) {
-    next(error);
-  }
+  res.status(201).json({
+    success: true,
+    data: user,
+  });
 });
 
-router.get('/', async (_req, res, next) => {
-  try {
-    const users = await db.orm.public.User
-      .select('id', 'email', 'name', 'createdAt')
-      .all();
+router.get('/', async (_req, res) => {
+  const users = await db.orm.public.User.select('id', 'email', 'name', 'createdAt').all();
 
-    res.status(200).json({
-      success: true,
-      results: users.length,
-      data: users
-    });
-  } catch (error) {
-    next(error);
-  }
+  res.status(200).json({
+    success: true,
+    results: users.length,
+    data: users,
+  });
 });
 
-router.get('/:id', async (req, res, next) => {
-  try {
-    const user = await db.orm.public.User
-      .whereUnique({ id: req.params.id })
-      .first();
+router.get('/:id', async (req, res) => {
+  const { id } = parseOrThrow(idParamSchema, req.params, 'Invalid user ID');
 
-    if (!user) {
-      res.status(404).json({
-        success: false,
-        message: 'User not found'
-      });
-      return;
-    }
+  const user = await db.orm.public.User.whereUnique({ id }).first();
 
-    res.status(200).json({
-      success: true,
-      data: user
-    });
-  } catch (error) {
-    next(error);
+  if (!user) {
+    throw AppError.notFound('User not found');
   }
+
+  res.status(200).json({
+    success: true,
+    data: user,
+  });
 });
 
-router.patch('/:id', async (req, res, next) => {
-  try {
-    const updateSchema = z.object({
-      email: z.string().trim().email().toLowerCase().optional(),
-      name: z.string().trim().min(2).max(100).optional()
-    }).refine(data => Object.keys(data).length > 0, {
-      message: 'At least one field must be provided'
-    });
+router.patch('/:id', async (req, res) => {
+  const { id } = parseOrThrow(idParamSchema, req.params, 'Invalid user ID');
+  const data = parseOrThrow(updateUserSchema, req.body, 'Invalid user data');
 
-    const result = updateSchema.safeParse(req.body);
+  const user = await db.orm.public.User.where({ id }).updateFirst(data);
 
-    if (!result.success) {
-      res.status(400).json({
-        success: false,
-        message: 'Invalid user data',
-        errors: result.error.issues
-      });
-      return;
-    }
-
-    const user = await db.orm.public.User
-      .where({ id: req.params.id })
-      .updateFirst(result.data);
-
-    if (!user) {
-      res.status(404).json({
-        success: false,
-        message: 'User not found'
-      });
-      return;
-    }
-
-    res.status(200).json({
-      success: true,
-      data: user
-    });
-  } catch (error) {
-    next(error);
+  if (!user) {
+    throw AppError.notFound('User not found');
   }
+
+  res.status(200).json({
+    success: true,
+    data: user,
+  });
 });
 
-router.delete('/:id', async (req, res, next) => {
-  try {
-    const user = await db.orm.public.User
-      .where({ id: req.params.id })
-      .deleteFirst();
+router.delete('/:id', async (req, res) => {
+  const { id } = parseOrThrow(idParamSchema, req.params, 'Invalid user ID');
 
-    if (!user) {
-      res.status(404).json({
-        success: false,
-        message: 'User not found'
-      });
-      return;
-    }
+  const user = await db.orm.public.User.where({ id }).deleteFirst();
 
-    res.status(200).json({
-      success: true,
-      message: 'User deleted successfully'
-    });
-  } catch (error) {
-    next(error);
+  if (!user) {
+    throw AppError.notFound('User not found');
   }
+
+  res.status(200).json({
+    success: true,
+    message: 'User deleted successfully',
+  });
 });
 
 export default router;

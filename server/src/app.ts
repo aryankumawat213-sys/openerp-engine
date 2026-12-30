@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import healthRoutes from './core/routes/health.routes.js';
 import { errorHandler } from './core/middleware/error.middleware.js';
+import { notFoundHandler } from './core/middleware/not-found.middleware.js';
 import organizationRoutes from './modules/organizations/organization.routes.js';
 import userRoutes from './modules/users/user.routes.js';
 import membershipRoutes from './modules/memberships/membership.routes.js';
@@ -18,5 +19,7 @@ app.use('/api/v1/organizations', organizationRoutes);
 app.use('/api/v1/organizations/:organizationId/members', membershipRoutes);
 app.use('/api/v1/users', userRoutes);
 
+app.use(notFoundHandler);
 app.use(errorHandler);
+
 export default app;
