@@ -12,6 +12,12 @@ enum MembershipRole {
   MEMBER
 }
 
+enum StockMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
 model Organization {
   id        String       @id @onCreate(uuid())
   name      String
@@ -19,9 +25,11 @@ model Organization {
   createdAt DateTime     @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 
-  memberships Membership[]
-  modules     OrganizationModule[]
-  auditLogs   AuditLog[]
+  memberships    Membership[]
+  modules        OrganizationModule[]
+  auditLogs      AuditLog[]
+  inventoryItems InventoryItem[]
+  stockMovements StockMovement[]
 }
 
 model User {
@@ -32,8 +40,9 @@ model User {
   createdAt    DateTime     @default(now()) @onCreate(now())
   updatedAt    temporal.UpdatedAt
 
-  memberships Membership[]
-  auditLogs   AuditLog[]
+  memberships    Membership[]
+  auditLogs      AuditLog[]
+  stockMovements StockMovement[]
 }
 
 model Membership {
@@ -87,4 +96,44 @@ model AuditLog {
 
   @@index([organizationId, createdAt])
   @@index([organizationId, entityType, entityId])
+}
+
+model InventoryItem {
+  id             String   @id @onCreate(uuid())
+  organizationId String
+  sku            String
+  name           String
+  description    String?
+  unit           String   @default("unit")
+  quantity       Int      @default(0)
+  reorderLevel   Int      @default(0)
+  unitPriceCents Int      @default(0)
+  createdAt      DateTime @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  movements    StockMovement[]
+
+  @@unique([organizationId, sku])
+  @@index([organizationId, name])
+}
+
+model StockMovement {
+  id             String            @id @onCreate(uuid())
+  organizationId String
+  itemId         String
+  type           StockMovementType
+  quantityDelta  Int
+  quantityAfter  Int
+  reason         String?
+  reference      String?
+  actorId        String?
+  createdAt      DateTime          @default(now()) @onCreate(now())
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  item         InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  actor        User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, itemId, createdAt])
+  @@index([organizationId, createdAt])
 }

@@ -20,4 +20,13 @@ router.get('/manifest', requireAuth, (_req, res) => {
   });
 });
 
+router.post('/sync-catalog', requireAuth, async (_req, res) => {
+  const result = await erpEngine.syncTenantModulesToCatalog();
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+});
+
 export default router;
