@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { eventBus } from '../../core/engine/event-bus.js';
 import { requireAuth } from '../../core/middleware/require-auth.middleware.js';
 import { requireOrgPermission } from '../../core/middleware/require-rbac.middleware.js';
 import { parseOrThrow } from '../../core/validation/parse.js';
@@ -57,6 +58,13 @@ router.post('/', requireOrgPermission('modules:manage'), async (req, res) => {
     moduleKey
   );
 
+  await eventBus.emit('module.enabled', {
+    organizationId,
+    actorId: req.auth!.userId,
+    moduleKey,
+    created,
+  });
+
   res.status(created ? 201 : 200).json({
     success: true,
     data: record,
@@ -81,6 +89,13 @@ router.patch('/:moduleKey', requireOrgPermission('modules:manage'), async (req, 
     enabled
   );
 
+  await eventBus.emit('module.toggled', {
+    organizationId,
+    actorId: req.auth!.userId,
+    moduleKey,
+    enabled,
+  });
+
   res.status(200).json({
     success: true,
     data: record,
@@ -95,6 +110,12 @@ router.delete('/:moduleKey', requireOrgPermission('modules:manage'), async (req,
   );
 
   await moduleRegistryService.uninstallOrganizationModule(organizationId, moduleKey);
+
+  await eventBus.emit('module.uninstalled', {
+    organizationId,
+    actorId: req.auth!.userId,
+    moduleKey,
+  });
 
   res.status(200).json({
     success: true,

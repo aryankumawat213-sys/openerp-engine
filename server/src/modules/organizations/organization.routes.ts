@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { eventBus } from '../../core/engine/event-bus.js';
 import { AppError } from '../../core/errors/app-error.js';
 import { requireAuth } from '../../core/middleware/require-auth.middleware.js';
 import { requireOrgPermission } from '../../core/middleware/require-rbac.middleware.js';
@@ -89,6 +90,13 @@ router.post('/', async (req, res) => {
     return { organization, membership };
   });
 
+  await eventBus.emit('organization.created', {
+    organizationId: result.organization.id,
+    actorId: userId,
+    name: result.organization.name,
+    slug: result.organization.slug,
+  });
+
   res.status(201).json({
     success: true,
     data: {
@@ -111,6 +119,12 @@ router.patch(
       throw AppError.notFound('Organization not found');
     }
 
+    await eventBus.emit('organization.updated', {
+      organizationId: id,
+      actorId: req.auth!.userId,
+      changes: data,
+    });
+
     res.status(200).json({
       success: true,
       data: organization,
@@ -129,6 +143,11 @@ router.delete(
     if (!organization) {
       throw AppError.notFound('Organization not found');
     }
+
+    await eventBus.emit('organization.deleted', {
+      organizationId: id,
+      actorId: req.auth!.userId,
+    });
 
     res.status(200).json({
       success: true,

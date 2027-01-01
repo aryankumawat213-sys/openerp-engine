@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { MEMBERSHIP_ROLES } from '../../core/auth/permissions.js';
+import { MEMBERSHIP_ROLES, type MembershipRole } from '../../core/auth/permissions.js';
+import { eventBus } from '../../core/engine/event-bus.js';
 import { AppError } from '../../core/errors/app-error.js';
 import { requireAuth } from '../../core/middleware/require-auth.middleware.js';
 import { requireOrgPermission } from '../../core/middleware/require-rbac.middleware.js';
@@ -57,6 +58,13 @@ router.post('/', requireOrgPermission('members:manage'), async (req, res) => {
   const membership = await db.orm.public.Membership.create({
     organizationId,
     userId: data.userId,
+    role: data.role,
+  });
+
+  await eventBus.emit('member.added', {
+    organizationId,
+    actorId: req.auth!.userId,
+    targetUserId: data.userId,
     role: data.role,
   });
 
@@ -118,6 +126,14 @@ router.patch('/:userId', requireOrgPermission('members:manage'), async (req, res
     userId,
   }).updateFirst({ role });
 
+  await eventBus.emit('member.role_updated', {
+    organizationId,
+    actorId: req.auth!.userId,
+    targetUserId: userId,
+    previousRole: existing.role as MembershipRole,
+    role,
+  });
+
   res.status(200).json({
     success: true,
     data: membership,
@@ -155,6 +171,13 @@ router.delete('/:userId', requireOrgPermission('members:manage'), async (req, re
     organizationId,
     userId,
   }).deleteFirst();
+
+  await eventBus.emit('member.removed', {
+    organizationId,
+    actorId: req.auth!.userId,
+    targetUserId: userId,
+    previousRole: existing.role as MembershipRole,
+  });
 
   res.status(200).json({
     success: true,
