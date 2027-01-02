@@ -88,11 +88,12 @@ export function InventoryPage({ organizationId, role }: InventoryPageProps) {
     setNotice(null);
     setSubmitting(true);
     try {
+      const normalizedSku = sku.trim().replace(/\s+/g, '-').toUpperCase();
       const unitPriceCents = Math.round((Number(unitPriceDollars) || 0) * 100);
       await api.createInventoryItem(organizationId, {
-        sku,
-        name,
-        unit,
+        sku: normalizedSku,
+        name: name.trim(),
+        unit: unit.trim() || 'unit',
         quantity: Number(quantity) || 0,
         reorderLevel: Number(reorderLevel) || 0,
         unitPriceCents,

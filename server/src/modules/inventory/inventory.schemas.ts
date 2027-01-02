@@ -8,11 +8,11 @@ export const skuSchema = z
   .string()
   .trim()
   .toUpperCase()
-  .min(2, 'SKU must be at least 2 characters')
+  .min(1, 'SKU is required')
   .max(64, 'SKU must be at most 64 characters')
   .regex(
     /^[A-Z0-9][A-Z0-9._-]*$/,
-    'SKU must start with a letter or number and contain only letters, numbers, dots, hyphens, or underscores'
+    'SKU must start with a letter or number and contain only letters, numbers, dots, hyphens, or underscores (no spaces)'
   );
 
 export const inventoryOrgParamSchema = z.object({

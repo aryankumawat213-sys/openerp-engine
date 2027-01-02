@@ -75,9 +75,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const errPayload = payload as ApiErrorResponse | null;
-    const message = errPayload?.error?.message ?? `Request failed (${response.status})`;
+    const baseMessage = errPayload?.error?.message ?? `Request failed (${response.status})`;
+    const details = errPayload?.error?.details;
+    const detailText = Array.isArray(details)
+      ? details
+          .map((d) => (d.field ? `${d.field}: ${d.message}` : d.message))
+          .join(' | ')
+      : '';
+    const message = detailText ? `${baseMessage} (${detailText})` : baseMessage;
     const code = errPayload?.error?.code ?? 'HTTP_ERROR';
-    throw new ApiClientError(response.status, code, message, errPayload?.error?.details);
+    throw new ApiClientError(response.status, code, message, details);
   }
 
   return payload as T;
