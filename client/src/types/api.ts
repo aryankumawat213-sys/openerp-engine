@@ -297,3 +297,62 @@ export interface FinanceSummary {
   totalCollectedCents: number;
   outstandingCents: number;
 }
+
+export type EmploymentStatus = 'ACTIVE' | 'ON_LEAVE' | 'TERMINATED';
+export type LeaveType = 'ANNUAL' | 'SICK' | 'UNPAID' | 'OTHER';
+export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface DepartmentRecord {
+  id: string;
+  organizationId: string;
+  code: string;
+  name: string;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EmployeeRecord {
+  id: string;
+  organizationId: string;
+  departmentId: string | null;
+  userId: string | null;
+  employeeCode: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  title: string;
+  status: EmploymentStatus;
+  salaryCents: number;
+  hiredAt: string;
+  createdAt: string;
+  updatedAt: string;
+  department?: DepartmentRecord | null;
+}
+
+export interface LeaveRequestRecord {
+  id: string;
+  organizationId: string;
+  employeeId: string;
+  type: LeaveType;
+  status: LeaveStatus;
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string | null;
+  reviewedById: string | null;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  employee?: EmployeeRecord;
+}
+
+export interface HrSummary {
+  totalDepartments: number;
+  totalEmployees: number;
+  activeEmployees: number;
+  onLeaveEmployees: number;
+  pendingLeaves: number;
+  totalPayrollCents: number;
+}

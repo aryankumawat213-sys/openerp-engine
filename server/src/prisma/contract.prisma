@@ -43,6 +43,25 @@ enum PaymentMethod {
   OTHER
 }
 
+enum EmploymentStatus {
+  ACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  UNPAID
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Organization {
   id        String       @id @onCreate(uuid())
   name      String
@@ -62,6 +81,9 @@ model Organization {
   invoices            Invoice[]
   invoiceLineItems    InvoiceLineItem[]
   payments            Payment[]
+  departments         Department[]
+  employees           Employee[]
+  leaveRequests       LeaveRequest[]
 }
 
 model User {
@@ -79,6 +101,8 @@ model User {
   workflowLogs      WorkflowTransitionLog[]
   createdInvoices   Invoice[]
   recordedPayments  Payment[]
+  employeeProfiles  Employee[]
+  reviewedLeaves    LeaveRequest[]
 }
 
 model Membership {
@@ -315,4 +339,68 @@ model Payment {
   recordedBy   User?        @relation(fields: [recordedById], references: [id], onDelete: SetNull)
 
   @@index([organizationId, invoiceId, paidAt], map: "fin_pay_org_inv_paid_idx")
+}
+
+model Department {
+  id             String   @id @onCreate(uuid())
+  organizationId String
+  code           String
+  name           String
+  description    String?
+  createdAt      DateTime @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  employees    Employee[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, name], map: "hr_dept_org_name_idx")
+}
+
+model Employee {
+  id             String           @id @onCreate(uuid())
+  organizationId String
+  departmentId   String?
+  userId         String?
+  employeeCode   String
+  firstName      String
+  lastName       String
+  email          String
+  title          String
+  status         EmploymentStatus @default(ACTIVE)
+  salaryCents    Int              @default(0)
+  hiredAt        DateTime         @default(now()) @onCreate(now())
+  createdAt      DateTime         @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department    Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  leaveRequests LeaveRequest[]
+
+  @@unique([organizationId, employeeCode])
+  @@index([organizationId, status], map: "hr_emp_org_status_idx")
+}
+
+model LeaveRequest {
+  id             String      @id @onCreate(uuid())
+  organizationId String
+  employeeId     String
+  type           LeaveType   @default(ANNUAL)
+  status         LeaveStatus @default(PENDING)
+  startDate      DateTime
+  endDate        DateTime
+  days           Int
+  reason         String?
+  reviewedById   String?
+  reviewNote     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime    @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  employee     Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  reviewedBy   User?        @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status, createdAt], map: "hr_leave_org_status_created_idx")
 }

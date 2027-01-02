@@ -5,12 +5,19 @@ import type {
   BusinessRule,
   BusinessRuleActionType,
   CurrentUser,
+  DepartmentRecord,
+  EmployeeRecord,
+  EmploymentStatus,
   EngineManifest,
   FinanceSummary,
+  HrSummary,
   InventoryItem,
   InventorySummary,
   InvoiceRecord,
   InvoiceStatus,
+  LeaveRequestRecord,
+  LeaveStatus,
+  LeaveType,
   MembershipRecord,
   MembershipRole,
   ModuleRecord,
@@ -559,6 +566,122 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     });
+    return res.data;
+  },
+
+  // HR
+  async getHrSummary(organizationId: string): Promise<HrSummary> {
+    const res = await request<{ success: true; data: HrSummary }>(
+      `/organizations/${organizationId}/hr/summary`
+    );
+    return res.data;
+  },
+
+  async listDepartments(organizationId: string): Promise<DepartmentRecord[]> {
+    const res = await request<{ success: true; data: DepartmentRecord[] }>(
+      `/organizations/${organizationId}/hr/departments`
+    );
+    return res.data;
+  },
+
+  async createDepartment(
+    organizationId: string,
+    body: { code: string; name: string; description?: string }
+  ): Promise<DepartmentRecord> {
+    const res = await request<{ success: true; data: DepartmentRecord }>(
+      `/organizations/${organizationId}/hr/departments`,
+      { method: 'POST', body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
+  async deleteDepartment(organizationId: string, departmentId: string): Promise<void> {
+    await request(`/organizations/${organizationId}/hr/departments/${departmentId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async listEmployees(organizationId: string): Promise<EmployeeRecord[]> {
+    const res = await request<{ success: true; data: EmployeeRecord[] }>(
+      `/organizations/${organizationId}/hr/employees`
+    );
+    return res.data;
+  },
+
+  async createEmployee(
+    organizationId: string,
+    body: {
+      employeeCode: string;
+      firstName: string;
+      lastName: string;
+      email: string;
+      title: string;
+      departmentId?: string;
+      salaryCents?: number;
+    }
+  ): Promise<EmployeeRecord> {
+    const res = await request<{ success: true; data: EmployeeRecord }>(
+      `/organizations/${organizationId}/hr/employees`,
+      { method: 'POST', body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
+  async updateEmployeeStatus(
+    organizationId: string,
+    employeeId: string,
+    status: EmploymentStatus
+  ): Promise<EmployeeRecord> {
+    const res = await request<{ success: true; data: EmployeeRecord }>(
+      `/organizations/${organizationId}/hr/employees/${employeeId}`,
+      { method: 'PATCH', body: JSON.stringify({ status }) }
+    );
+    return res.data;
+  },
+
+  async deleteEmployee(organizationId: string, employeeId: string): Promise<void> {
+    await request(`/organizations/${organizationId}/hr/employees/${employeeId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async listLeaveRequests(
+    organizationId: string,
+    params: { status?: LeaveStatus } = {}
+  ): Promise<LeaveRequestRecord[]> {
+    const qs = params.status ? `?status=${params.status}` : '';
+    const res = await request<{ success: true; data: LeaveRequestRecord[] }>(
+      `/organizations/${organizationId}/hr/leaves${qs}`
+    );
+    return res.data;
+  },
+
+  async createLeaveRequest(
+    organizationId: string,
+    body: {
+      employeeId: string;
+      type: LeaveType;
+      startDate: string;
+      endDate: string;
+      reason?: string;
+    }
+  ): Promise<LeaveRequestRecord> {
+    const res = await request<{ success: true; data: LeaveRequestRecord }>(
+      `/organizations/${organizationId}/hr/leaves`,
+      { method: 'POST', body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
+  async reviewLeaveRequest(
+    organizationId: string,
+    leaveId: string,
+    body: { decision: 'APPROVED' | 'REJECTED'; reviewNote?: string }
+  ): Promise<LeaveRequestRecord> {
+    const res = await request<{ success: true; data: LeaveRequestRecord }>(
+      `/organizations/${organizationId}/hr/leaves/${leaveId}/review`,
+      { method: 'POST', body: JSON.stringify(body) }
+    );
     return res.data;
   },
 };

@@ -3,6 +3,7 @@ import { api, ApiClientError, getStoredToken, setStoredToken } from './api/clien
 import { AuditLogsPage } from './components/AuditLogsPage';
 import { AuthScreen } from './components/AuthScreen';
 import { FinancePage } from './components/FinancePage';
+import { HrPage } from './components/HrPage';
 import { InventoryPage } from './components/InventoryPage';
 import { MembersPage } from './components/MembersPage';
 import { ModulesPage } from './components/ModulesPage';
@@ -23,6 +24,7 @@ type NavView =
   | 'audit-logs'
   | 'inventory'
   | 'finance'
+  | 'hr'
   | 'workflows'
   | 'rules';
 
@@ -135,10 +137,11 @@ export function App() {
   const enabledKeys = new Set(orgModules.filter((m) => m.enabled).map((m) => m.module.key));
   const inventoryEnabled = enabledKeys.has('inventory');
   const financeEnabled = enabledKeys.has('finance');
+  const hrEnabled = enabledKeys.has('hr');
   const workflowsEnabled = enabledKeys.has('workflows');
   const rulesEnabled = enabledKeys.has('rules');
   const hasAnyFeatureModule =
-    inventoryEnabled || financeEnabled || workflowsEnabled || rulesEnabled;
+    inventoryEnabled || financeEnabled || hrEnabled || workflowsEnabled || rulesEnabled;
   const canViewAudit = activeRole === 'OWNER' || activeRole === 'ADMIN';
 
   const effectiveView: NavView =
@@ -146,13 +149,15 @@ export function App() {
       ? 'overview'
       : view === 'finance' && !financeEnabled
         ? 'overview'
-        : view === 'workflows' && !workflowsEnabled
+        : view === 'hr' && !hrEnabled
           ? 'overview'
-          : view === 'rules' && !rulesEnabled
+          : view === 'workflows' && !workflowsEnabled
             ? 'overview'
-            : view === 'audit-logs' && !canViewAudit
+            : view === 'rules' && !rulesEnabled
               ? 'overview'
-              : view;
+              : view === 'audit-logs' && !canViewAudit
+                ? 'overview'
+                : view;
 
   return (
     <div className="app-shell">
@@ -279,6 +284,15 @@ export function App() {
                     onClick={() => setView('finance')}
                   >
                     <span>Finance</span>
+                    <span className="badge badge-success">On</span>
+                  </button>
+                )}
+                {hrEnabled && (
+                  <button
+                    className={`nav-btn ${effectiveView === 'hr' ? 'active' : ''}`}
+                    onClick={() => setView('hr')}
+                  >
+                    <span>HR</span>
                     <span className="badge badge-success">On</span>
                   </button>
                 )}
@@ -412,6 +426,8 @@ export function App() {
             <RulesPage organizationId={activeOrg.id} role={activeRole} />
           ) : effectiveView === 'finance' ? (
             <FinancePage organizationId={activeOrg.id} role={activeRole} />
+          ) : effectiveView === 'hr' ? (
+            <HrPage organizationId={activeOrg.id} role={activeRole} />
           ) : (
             <InventoryPage organizationId={activeOrg.id} role={activeRole} />
           )}

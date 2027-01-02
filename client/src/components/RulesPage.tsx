@@ -217,6 +217,8 @@ export function RulesPage({ organizationId, role }: RulesPageProps) {
                   <option value="finance.invoice_created">finance.invoice_created</option>
                   <option value="finance.invoice_sent">finance.invoice_sent</option>
                   <option value="finance.invoice_paid">finance.invoice_paid</option>
+                  <option value="hr.employee_created">hr.employee_created</option>
+                  <option value="hr.leave_requested">hr.leave_requested</option>
                   <option value="member.added">member.added</option>
                   <option value="module.enabled">module.enabled</option>
                 </select>
