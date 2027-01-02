@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiClientError, getStoredToken, setStoredToken } from './api/client';
 import { AuditLogsPage } from './components/AuditLogsPage';
 import { AuthScreen } from './components/AuthScreen';
+import { CommandPalette, type CommandItem } from './components/CommandPalette';
 import { FinancePage } from './components/FinancePage';
 import { HrPage } from './components/HrPage';
 import { InventoryPage } from './components/InventoryPage';
@@ -9,7 +10,9 @@ import { MembersPage } from './components/MembersPage';
 import { ModulesPage } from './components/ModulesPage';
 import { OverviewPage } from './components/OverviewPage';
 import { RulesPage } from './components/RulesPage';
+import { SettingsPage } from './components/SettingsPage';
 import { WorkflowsPage } from './components/WorkflowsPage';
+import { useTheme } from './hooks/useTheme';
 import type {
   CurrentUser,
   EngineManifest,
@@ -22,6 +25,7 @@ type NavView =
   | 'modules'
   | 'members'
   | 'audit-logs'
+  | 'settings'
   | 'inventory'
   | 'finance'
   | 'hr'
@@ -29,6 +33,7 @@ type NavView =
   | 'rules';
 
 export function App() {
+  const { theme, setTheme, toggleTheme } = useTheme();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [manifest, setManifest] = useState<EngineManifest | null>(null);
   const [bootstrapping, setBootstrapping] = useState(true);
@@ -36,6 +41,7 @@ export function App() {
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
   const [orgModules, setOrgModules] = useState<OrganizationModuleRecord[]>([]);
   const [view, setView] = useState<NavView>('overview');
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   // Create organization form
   const [showCreateOrg, setShowCreateOrg] = useState(false);
@@ -73,6 +79,18 @@ export function App() {
   useEffect(() => {
     void loadSession();
   }, [loadSession]);
+
+  // Global Ctrl+K / Cmd+K shortcut for Command Palette
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const loadOrgModules = useCallback(async (orgId: string) => {
     try {
@@ -118,6 +136,155 @@ export function App() {
     }
   }
 
+  const activeMembership =
+    user?.memberships.find((m) => m.organizationId === selectedOrgId) ?? null;
+  const activeOrg = activeMembership?.organization ?? null;
+  const activeRole: MembershipRole = activeMembership?.role ?? 'MEMBER';
+  const enabledKeys = useMemo(
+    () => new Set(orgModules.filter((m) => m.enabled).map((m) => m.module.key)),
+    [orgModules]
+  );
+  const inventoryEnabled = enabledKeys.has('inventory');
+  const financeEnabled = enabledKeys.has('finance');
+  const hrEnabled = enabledKeys.has('hr');
+  const workflowsEnabled = enabledKeys.has('workflows');
+  const rulesEnabled = enabledKeys.has('rules');
+  const hasAnyFeatureModule =
+    inventoryEnabled || financeEnabled || hrEnabled || workflowsEnabled || rulesEnabled;
+  const canViewAudit = activeRole === 'OWNER' || activeRole === 'ADMIN';
+
+  const commandItems = useMemo<CommandItem[]>(() => {
+    const items: CommandItem[] = [
+      {
+        id: 'theme-toggle',
+        label: theme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme',
+        category: 'Appearance',
+        keywords: 'dark light mode theme appearance',
+        action: toggleTheme,
+      },
+    ];
+
+    if (activeOrg) {
+      items.push(
+        {
+          id: 'nav-overview',
+          label: 'Go to Overview',
+          category: 'Platform',
+          keywords: 'home dashboard pulse',
+          action: () => setView('overview'),
+        },
+        {
+          id: 'nav-modules',
+          label: 'Go to Module Registry',
+          category: 'Platform',
+          keywords: 'plugins enable disable sync',
+          action: () => setView('modules'),
+        },
+        {
+          id: 'nav-members',
+          label: 'Go to Members & Roles',
+          category: 'Platform',
+          keywords: 'team users rbac',
+          action: () => setView('members'),
+        },
+        {
+          id: 'nav-settings',
+          label: 'Go to Settings & Appearance',
+          category: 'Platform',
+          keywords: 'profile org rename theme',
+          action: () => setView('settings'),
+        }
+      );
+
+      if (canViewAudit) {
+        items.push({
+          id: 'nav-audit',
+          label: 'Go to Audit Logs',
+          category: 'Platform',
+          keywords: 'events history trail',
+          action: () => setView('audit-logs'),
+        });
+      }
+
+      if (inventoryEnabled) {
+        items.push({
+          id: 'nav-inventory',
+          label: 'Open Inventory Management',
+          category: 'Module',
+          keywords: 'stock sku items warehouse',
+          action: () => setView('inventory'),
+        });
+      }
+      if (financeEnabled) {
+        items.push({
+          id: 'nav-finance',
+          label: 'Open Finance Management',
+          category: 'Module',
+          keywords: 'invoices billing payments money',
+          action: () => setView('finance'),
+        });
+      }
+      if (hrEnabled) {
+        items.push({
+          id: 'nav-hr',
+          label: 'Open HR Management',
+          category: 'Module',
+          keywords: 'employees departments payroll leave',
+          action: () => setView('hr'),
+        });
+      }
+      if (workflowsEnabled) {
+        items.push({
+          id: 'nav-workflows',
+          label: 'Open Workflow Engine',
+          category: 'Module',
+          keywords: 'approvals state machine transitions',
+          action: () => setView('workflows'),
+        });
+      }
+      if (rulesEnabled) {
+        items.push({
+          id: 'nav-rules',
+          label: 'Open Business Rules Engine',
+          category: 'Module',
+          keywords: 'automation triggers conditions',
+          action: () => setView('rules'),
+        });
+      }
+    }
+
+    if (user && user.memberships.length > 1) {
+      for (const m of user.memberships) {
+        if (m.organizationId !== selectedOrgId) {
+          items.push({
+            id: `org-${m.organizationId}`,
+            label: `Switch to ${m.organization.name} (${m.role})`,
+            category: 'Organization',
+            keywords: m.organization.slug,
+            action: () => {
+              setSelectedOrgId(m.organizationId);
+              setView('overview');
+            },
+          });
+        }
+      }
+    }
+
+    return items;
+  }, [
+    theme,
+    toggleTheme,
+    activeOrg,
+    canViewAudit,
+    inventoryEnabled,
+    financeEnabled,
+    hrEnabled,
+    workflowsEnabled,
+    rulesEnabled,
+    user,
+    selectedOrgId,
+  ]);
+
   if (bootstrapping) {
     return (
       <div className="auth-page">
@@ -127,22 +294,14 @@ export function App() {
   }
 
   if (!user) {
-    return <AuthScreen onAuthenticated={loadSession} />;
+    return (
+      <AuthScreen
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onAuthenticated={loadSession}
+      />
+    );
   }
-
-  const activeMembership =
-    user.memberships.find((m) => m.organizationId === selectedOrgId) ?? null;
-  const activeOrg = activeMembership?.organization ?? null;
-  const activeRole: MembershipRole = activeMembership?.role ?? 'MEMBER';
-  const enabledKeys = new Set(orgModules.filter((m) => m.enabled).map((m) => m.module.key));
-  const inventoryEnabled = enabledKeys.has('inventory');
-  const financeEnabled = enabledKeys.has('finance');
-  const hrEnabled = enabledKeys.has('hr');
-  const workflowsEnabled = enabledKeys.has('workflows');
-  const rulesEnabled = enabledKeys.has('rules');
-  const hasAnyFeatureModule =
-    inventoryEnabled || financeEnabled || hrEnabled || workflowsEnabled || rulesEnabled;
-  const canViewAudit = activeRole === 'OWNER' || activeRole === 'ADMIN';
 
   const effectiveView: NavView =
     view === 'inventory' && !inventoryEnabled
@@ -161,6 +320,12 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={commandItems}
+      />
+
       <aside className="sidebar">
         <div className="sidebar-logo">
           <span className="logo-dot" />
@@ -263,6 +428,12 @@ export function App() {
                     <span>Audit Logs</span>
                   </button>
                 )}
+                <button
+                  className={`nav-btn ${effectiveView === 'settings' ? 'active' : ''}`}
+                  onClick={() => setView('settings')}
+                >
+                  <span>Settings</span>
+                </button>
               </div>
             </div>
 
@@ -347,9 +518,25 @@ export function App() {
               <strong>Welcome to OpenERP Engine</strong>
             )}
           </div>
-          <span className="muted mono" style={{ fontSize: '0.78rem' }}>
-            API: /api/v1
-          </span>
+
+          <div className="topbar-actions">
+            <button
+              type="button"
+              className="cmd-trigger"
+              onClick={() => setPaletteOpen(true)}
+            >
+              <span>Quick Jump...</span>
+              <span className="kbd">Ctrl+K</span>
+            </button>
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={toggleTheme}
+              title="Toggle Light / Dark theme"
+            >
+              {theme === 'dark' ? '☀ Light' : '☾ Dark'}
+            </button>
+          </div>
         </header>
 
         <main className="content">
@@ -420,6 +607,15 @@ export function App() {
             <MembersPage organizationId={activeOrg.id} currentRole={activeRole} />
           ) : effectiveView === 'audit-logs' ? (
             <AuditLogsPage organizationId={activeOrg.id} />
+          ) : effectiveView === 'settings' ? (
+            <SettingsPage
+              user={user}
+              organization={activeOrg}
+              role={activeRole}
+              theme={theme}
+              onSelectTheme={setTheme}
+              onSessionRefresh={loadSession}
+            />
           ) : effectiveView === 'workflows' ? (
             <WorkflowsPage organizationId={activeOrg.id} role={activeRole} />
           ) : effectiveView === 'rules' ? (

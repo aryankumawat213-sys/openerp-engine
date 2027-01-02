@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, ApiClientError } from '../api/client';
+import { downloadCsv } from '../utils/csv';
 import type {
   DepartmentRecord,
   EmployeeRecord,
@@ -26,6 +27,7 @@ export function HrPage({ organizationId, role }: HrPageProps) {
   const [summary, setSummary] = useState<HrSummary | null>(null);
   const [departments, setDepartments] = useState<DepartmentRecord[]>([]);
   const [employees, setEmployees] = useState<EmployeeRecord[]>([]);
+  const [empSearch, setEmpSearch] = useState('');
   const [leaves, setLeaves] = useState<LeaveRequestRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -477,7 +479,41 @@ export function HrPage({ organizationId, role }: HrPageProps) {
       )}
 
       <div className="card">
-        <h3 className="card-title">Employee Directory ({employees.length})</h3>
+        <div className="toolbar">
+          <h3 className="card-title" style={{ margin: 0 }}>
+            Employee Directory ({employees.length})
+          </h3>
+          <div className="btn-row">
+            <input
+              className="input search-input"
+              placeholder="Search name, code, title..."
+              value={empSearch}
+              onChange={(e) => setEmpSearch(e.target.value)}
+            />
+            <button
+              className="btn btn-sm"
+              disabled={employees.length === 0}
+              onClick={() =>
+                downloadCsv(
+                  'hr-employees.csv',
+                  ['Code', 'First Name', 'Last Name', 'Email', 'Title', 'Department', 'Status', 'Salary ($)'],
+                  employees.map((e) => [
+                    e.employeeCode,
+                    e.firstName,
+                    e.lastName,
+                    e.email,
+                    e.title,
+                    e.department?.name ?? '',
+                    e.status,
+                    (e.salaryCents / 100).toFixed(2),
+                  ])
+                )
+              }
+            >
+              Export CSV
+            </button>
+          </div>
+        </div>
         {loading ? (
           <p className="muted">Loading employees...</p>
         ) : employees.length === 0 ? (
@@ -496,7 +532,18 @@ export function HrPage({ organizationId, role }: HrPageProps) {
                 </tr>
               </thead>
               <tbody>
-                {employees.map((emp) => (
+                {employees
+                  .filter((emp) => {
+                    const q = empSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      emp.employeeCode.toLowerCase().includes(q) ||
+                      `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(q) ||
+                      emp.title.toLowerCase().includes(q) ||
+                      emp.email.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((emp) => (
                   <tr key={emp.id}>
                     <td className="mono">{emp.employeeCode}</td>
                     <td>

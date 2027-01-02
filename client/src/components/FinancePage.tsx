@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, ApiClientError } from '../api/client';
+import { downloadCsv } from '../utils/csv';
 import type {
   FinanceSummary,
   InvoiceRecord,
@@ -27,6 +28,7 @@ function formatMoney(cents: number, currency = 'USD'): string {
 export function FinancePage({ organizationId, role }: FinancePageProps) {
   const [summary, setSummary] = useState<FinanceSummary | null>(null);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | ''>('');
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -418,22 +420,50 @@ export function FinancePage({ organizationId, role }: FinancePageProps) {
       )}
 
       <div className="card">
-        <div className="page-header" style={{ marginBottom: 12 }}>
+        <div className="toolbar">
           <h3 className="card-title" style={{ margin: 0 }}>
             Invoices ({invoices.length})
           </h3>
-          <select
-            className="select"
-            style={{ width: 'auto', padding: '5px 10px' }}
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as InvoiceStatus | '')}
-          >
-            <option value="">All Statuses</option>
-            <option value="DRAFT">DRAFT</option>
-            <option value="SENT">SENT</option>
-            <option value="PAID">PAID</option>
-            <option value="VOID">VOID</option>
-          </select>
+          <div className="btn-row">
+            <input
+              className="input search-input"
+              placeholder="Search invoice # or customer..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <select
+              className="select"
+              style={{ width: 'auto', padding: '7px 10px' }}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as InvoiceStatus | '')}
+            >
+              <option value="">All Statuses</option>
+              <option value="DRAFT">DRAFT</option>
+              <option value="SENT">SENT</option>
+              <option value="PAID">PAID</option>
+              <option value="VOID">VOID</option>
+            </select>
+            <button
+              className="btn btn-sm"
+              disabled={invoices.length === 0}
+              onClick={() =>
+                downloadCsv(
+                  'finance-invoices.csv',
+                  ['Invoice #', 'Customer', 'Status', 'Currency', 'Total', 'Paid'],
+                  invoices.map((inv) => [
+                    inv.invoiceNumber,
+                    inv.customerName,
+                    inv.status,
+                    inv.currency,
+                    (inv.totalCents / 100).toFixed(2),
+                    (inv.paidCents / 100).toFixed(2),
+                  ])
+                )
+              }
+            >
+              Export CSV
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -454,7 +484,16 @@ export function FinancePage({ organizationId, role }: FinancePageProps) {
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((inv) => (
+                {invoices
+                  .filter((inv) => {
+                    const q = search.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      inv.invoiceNumber.toLowerCase().includes(q) ||
+                      inv.customerName.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((inv) => (
                   <tr key={inv.id}>
                     <td className="mono">{inv.invoiceNumber}</td>
                     <td>

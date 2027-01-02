@@ -153,9 +153,31 @@ export const api = {
     return res.data;
   },
 
+  async updateOrganization(
+    organizationId: string,
+    body: { name?: string; slug?: string }
+  ): Promise<Organization> {
+    const res = await request<{ success: true; data: Organization }>(
+      `/organizations/${organizationId}`,
+      { method: 'PATCH', body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
   // Users
   async listUsers(): Promise<PublicUser[]> {
     const res = await request<{ success: true; data: PublicUser[] }>('/users');
+    return res.data;
+  },
+
+  async updateUser(
+    userId: string,
+    body: { name?: string; email?: string }
+  ): Promise<PublicUser> {
+    const res = await request<{ success: true; data: PublicUser }>(`/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
     return res.data;
   },
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiClientError } from '../api/client';
+import { downloadCsv } from '../utils/csv';
 import type { AuditLogRecord } from '../types/api';
 
 interface AuditLogsPageProps {
@@ -43,9 +44,31 @@ export function AuditLogsPage({ organizationId }: AuditLogsPageProps) {
             Domain events automatically captured by the OpenERP Engine event bus.
           </p>
         </div>
-        <button className="btn" onClick={() => void loadLogs()}>
-          Refresh
-        </button>
+        <div className="btn-row">
+          <button
+            className="btn"
+            disabled={logs.length === 0}
+            onClick={() =>
+              downloadCsv(
+                'audit-logs.csv',
+                ['Time', 'Action', 'Entity Type', 'Entity ID', 'Actor ID', 'Metadata'],
+                logs.map((l) => [
+                  l.createdAt,
+                  l.action,
+                  l.entityType,
+                  l.entityId ?? '',
+                  l.actorId ?? '',
+                  l.metadata ? JSON.stringify(l.metadata) : '',
+                ])
+              )
+            }
+          >
+            Export CSV
+          </button>
+          <button className="btn" onClick={() => void loadLogs()}>
+            Refresh
+          </button>
+        </div>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}

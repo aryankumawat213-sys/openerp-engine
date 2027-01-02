@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, ApiClientError } from '../api/client';
+import { downloadCsv } from '../utils/csv';
 import type {
   InventoryItem,
   InventorySummary,
@@ -20,6 +21,7 @@ function formatMoney(cents: number): string {
 export function InventoryPage({ organizationId, role }: InventoryPageProps) {
   const [summary, setSummary] = useState<InventorySummary | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
+  const [search, setSearch] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -278,7 +280,39 @@ export function InventoryPage({ organizationId, role }: InventoryPageProps) {
       )}
 
       <div className="card">
-        <h3 className="card-title">Inventory Items</h3>
+        <div className="toolbar">
+          <h3 className="card-title" style={{ margin: 0 }}>
+            Inventory Items ({items.length})
+          </h3>
+          <div className="btn-row">
+            <input
+              className="input search-input"
+              placeholder="Search SKU or name..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <button
+              className="btn btn-sm"
+              disabled={items.length === 0}
+              onClick={() =>
+                downloadCsv(
+                  'inventory-items.csv',
+                  ['SKU', 'Name', 'Quantity', 'Unit', 'Reorder Level', 'Unit Price ($)'],
+                  items.map((i) => [
+                    i.sku,
+                    i.name,
+                    i.quantity,
+                    i.unit,
+                    i.reorderLevel,
+                    (i.unitPriceCents / 100).toFixed(2),
+                  ])
+                )
+              }
+            >
+              Export CSV
+            </button>
+          </div>
+        </div>
         {loading ? (
           <p className="muted">Loading inventory...</p>
         ) : items.length === 0 ? (
@@ -299,7 +333,15 @@ export function InventoryPage({ organizationId, role }: InventoryPageProps) {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => {
+                {items
+                  .filter((item) => {
+                    const q = search.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      item.sku.toLowerCase().includes(q) || item.name.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((item) => {
                   const isLow = item.quantity <= item.reorderLevel;
                   return (
                     <tr key={item.id}>

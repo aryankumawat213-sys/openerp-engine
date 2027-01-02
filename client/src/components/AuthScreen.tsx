@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { api, ApiClientError, setStoredToken } from '../api/client';
+import type { ThemeMode } from '../hooks/useTheme';
 
 interface AuthScreenProps {
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   onAuthenticated: () => Promise<void>;
 }
 
-export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
+export function AuthScreen({ theme, onToggleTheme, onAuthenticated }: AuthScreenProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -43,6 +46,12 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
   return (
     <div className="auth-page">
+      <div className="auth-theme-toggle">
+        <button type="button" className="theme-toggle" onClick={onToggleTheme}>
+          {theme === 'dark' ? '☀ Light' : '☾ Dark'}
+        </button>
+      </div>
+
       <div className="auth-card">
         <h1 className="auth-brand">OpenERP Engine</h1>
         <p className="auth-subtitle">Modular multi-tenant ERP console</p>
