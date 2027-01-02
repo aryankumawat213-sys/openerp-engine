@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'7c807350ac66538214e959ade2b16de749fc214986b7df49b4e68f5732fe6a73'>;
+  StorageHashBase<'b1e95198b8cc409bafc9a91c780ec7b2ca4594ab66968e3fde9364f23620e9af'>;
 export type ExecutionHash =
-  ExecutionHashBase<'7b04afb9bd4016f619d9de3f17c043e7558850db998bc4e8dbcdfc6fac05916b'>;
+  ExecutionHashBase<'a0eb64475dd950e7cf40226a35278161f157d7a9fcae45f28c427c7a6bedde81'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -293,6 +293,12 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
+      readonly BusinessRule: {
+        readonly actionType: {
+          readonly output: 'START_WORKFLOW' | 'AUDIT_ALERT';
+          readonly input: 'START_WORKFLOW' | 'AUDIT_ALERT';
+        };
+      };
       readonly Membership: {
         readonly role: {
           readonly output: 'OWNER' | 'ADMIN' | 'MEMBER';
@@ -303,6 +309,12 @@ type FieldTypeOverrides = {
         readonly type: {
           readonly output: 'IN' | 'OUT' | 'ADJUSTMENT';
           readonly input: 'IN' | 'OUT' | 'ADJUSTMENT';
+        };
+      };
+      readonly WorkflowInstance: {
+        readonly status: {
+          readonly output: 'OPEN' | 'COMPLETED' | 'CANCELLED';
+          readonly input: 'OPEN' | 'COMPLETED' | 'CANCELLED';
         };
       };
     };
@@ -326,6 +338,12 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
+    readonly BusinessRule: {
+      readonly actionType: {
+        readonly output: 'START_WORKFLOW' | 'AUDIT_ALERT';
+        readonly input: 'START_WORKFLOW' | 'AUDIT_ALERT';
+      };
+    };
     readonly Membership: {
       readonly role: {
         readonly output: 'OWNER' | 'ADMIN' | 'MEMBER';
@@ -336,6 +354,12 @@ type ColumnTypeOverrides = {
       readonly type: {
         readonly output: 'IN' | 'OUT' | 'ADJUSTMENT';
         readonly input: 'IN' | 'OUT' | 'ADJUSTMENT';
+      };
+    };
+    readonly WorkflowInstance: {
+      readonly status: {
+        readonly output: 'OPEN' | 'COMPLETED' | 'CANCELLED';
+        readonly input: 'OPEN' | 'COMPLETED' | 'CANCELLED';
       };
     };
   };
@@ -368,6 +392,21 @@ export namespace Models {
     actor: public_User | null;
     organization: public_Organization;
     readonly [RelationKeys]?: 'actor' | 'organization';
+  };
+  export type public_BusinessRule = {
+    actionConfig: FieldOutputTypes['public']['BusinessRule']['actionConfig'];
+    actionType: FieldOutputTypes['public']['BusinessRule']['actionType'];
+    conditions: FieldOutputTypes['public']['BusinessRule']['conditions'];
+    createdAt: FieldOutputTypes['public']['BusinessRule']['createdAt'];
+    description: FieldOutputTypes['public']['BusinessRule']['description'];
+    enabled: FieldOutputTypes['public']['BusinessRule']['enabled'];
+    id: FieldOutputTypes['public']['BusinessRule']['id'];
+    name: FieldOutputTypes['public']['BusinessRule']['name'];
+    organizationId: FieldOutputTypes['public']['BusinessRule']['organizationId'];
+    triggerEvent: FieldOutputTypes['public']['BusinessRule']['triggerEvent'];
+    updatedAt: FieldOutputTypes['public']['BusinessRule']['updatedAt'];
+    organization: public_Organization;
+    readonly [RelationKeys]?: 'organization';
   };
   export type public_InventoryItem = {
     createdAt: FieldOutputTypes['public']['InventoryItem']['createdAt'];
@@ -411,12 +450,24 @@ export namespace Models {
     slug: FieldOutputTypes['public']['Organization']['slug'];
     updatedAt: FieldOutputTypes['public']['Organization']['updatedAt'];
     auditLogs: public_AuditLog[];
+    businessRules: public_BusinessRule[];
     inventoryItems: public_InventoryItem[];
     memberships: public_Membership[];
     modules: public_OrganizationModule[];
     stockMovements: public_StockMovement[];
+    workflowDefinitions: public_WorkflowDefinition[];
+    workflowInstances: public_WorkflowInstance[];
+    workflowLogs: public_WorkflowTransitionLog[];
     readonly [RelationKeys]?:
-      'auditLogs' | 'inventoryItems' | 'memberships' | 'modules' | 'stockMovements';
+      | 'auditLogs'
+      | 'businessRules'
+      | 'inventoryItems'
+      | 'memberships'
+      | 'modules'
+      | 'stockMovements'
+      | 'workflowDefinitions'
+      | 'workflowInstances'
+      | 'workflowLogs';
   };
   export type public_OrganizationModule = {
     enabled: FieldOutputTypes['public']['OrganizationModule']['enabled'];
@@ -454,13 +505,68 @@ export namespace Models {
     auditLogs: public_AuditLog[];
     memberships: public_Membership[];
     stockMovements: public_StockMovement[];
-    readonly [RelationKeys]?: 'auditLogs' | 'memberships' | 'stockMovements';
+    workflowInstances: public_WorkflowInstance[];
+    workflowLogs: public_WorkflowTransitionLog[];
+    readonly [RelationKeys]?:
+      'auditLogs' | 'memberships' | 'stockMovements' | 'workflowInstances' | 'workflowLogs';
+  };
+  export type public_WorkflowDefinition = {
+    active: FieldOutputTypes['public']['WorkflowDefinition']['active'];
+    createdAt: FieldOutputTypes['public']['WorkflowDefinition']['createdAt'];
+    description: FieldOutputTypes['public']['WorkflowDefinition']['description'];
+    entityType: FieldOutputTypes['public']['WorkflowDefinition']['entityType'];
+    id: FieldOutputTypes['public']['WorkflowDefinition']['id'];
+    initialState: FieldOutputTypes['public']['WorkflowDefinition']['initialState'];
+    key: FieldOutputTypes['public']['WorkflowDefinition']['key'];
+    name: FieldOutputTypes['public']['WorkflowDefinition']['name'];
+    organizationId: FieldOutputTypes['public']['WorkflowDefinition']['organizationId'];
+    states: FieldOutputTypes['public']['WorkflowDefinition']['states'];
+    transitions: FieldOutputTypes['public']['WorkflowDefinition']['transitions'];
+    updatedAt: FieldOutputTypes['public']['WorkflowDefinition']['updatedAt'];
+    instances: public_WorkflowInstance[];
+    organization: public_Organization;
+    readonly [RelationKeys]?: 'instances' | 'organization';
+  };
+  export type public_WorkflowInstance = {
+    context: FieldOutputTypes['public']['WorkflowInstance']['context'];
+    createdAt: FieldOutputTypes['public']['WorkflowInstance']['createdAt'];
+    createdById: FieldOutputTypes['public']['WorkflowInstance']['createdById'];
+    currentState: FieldOutputTypes['public']['WorkflowInstance']['currentState'];
+    definitionId: FieldOutputTypes['public']['WorkflowInstance']['definitionId'];
+    entityId: FieldOutputTypes['public']['WorkflowInstance']['entityId'];
+    entityType: FieldOutputTypes['public']['WorkflowInstance']['entityType'];
+    id: FieldOutputTypes['public']['WorkflowInstance']['id'];
+    organizationId: FieldOutputTypes['public']['WorkflowInstance']['organizationId'];
+    status: FieldOutputTypes['public']['WorkflowInstance']['status'];
+    title: FieldOutputTypes['public']['WorkflowInstance']['title'];
+    updatedAt: FieldOutputTypes['public']['WorkflowInstance']['updatedAt'];
+    createdBy: public_User | null;
+    definition: public_WorkflowDefinition;
+    history: public_WorkflowTransitionLog[];
+    organization: public_Organization;
+    readonly [RelationKeys]?: 'createdBy' | 'definition' | 'history' | 'organization';
+  };
+  export type public_WorkflowTransitionLog = {
+    actorId: FieldOutputTypes['public']['WorkflowTransitionLog']['actorId'];
+    comment: FieldOutputTypes['public']['WorkflowTransitionLog']['comment'];
+    createdAt: FieldOutputTypes['public']['WorkflowTransitionLog']['createdAt'];
+    fromState: FieldOutputTypes['public']['WorkflowTransitionLog']['fromState'];
+    id: FieldOutputTypes['public']['WorkflowTransitionLog']['id'];
+    instanceId: FieldOutputTypes['public']['WorkflowTransitionLog']['instanceId'];
+    organizationId: FieldOutputTypes['public']['WorkflowTransitionLog']['organizationId'];
+    toState: FieldOutputTypes['public']['WorkflowTransitionLog']['toState'];
+    transitionKey: FieldOutputTypes['public']['WorkflowTransitionLog']['transitionKey'];
+    actor: public_User | null;
+    instance: public_WorkflowInstance;
+    organization: public_Organization;
+    readonly [RelationKeys]?: 'actor' | 'instance' | 'organization';
   };
 }
 
 export declare const models: {
   public: {
     AuditLog: Models.public_AuditLog;
+    BusinessRule: Models.public_BusinessRule;
     InventoryItem: Models.public_InventoryItem;
     Membership: Models.public_Membership;
     Module: Models.public_Module;
@@ -468,6 +574,9 @@ export declare const models: {
     OrganizationModule: Models.public_OrganizationModule;
     StockMovement: Models.public_StockMovement;
     User: Models.public_User;
+    WorkflowDefinition: Models.public_WorkflowDefinition;
+    WorkflowInstance: Models.public_WorkflowInstance;
+    WorkflowTransitionLog: Models.public_WorkflowTransitionLog;
   };
 };
 
@@ -587,6 +696,113 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'AuditLog';
+                    readonly columns: readonly ['organizationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Organization';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly BusinessRule: {
+              columns: {
+                readonly actionConfig: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly actionType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly conditions: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly description: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly enabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly organizationId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly triggerEvent: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'BusinessRule_organizationId_idx_2e17ef41';
+                  readonly prefix: 'BusinessRule_organizationId_idx';
+                  readonly columns: readonly ['organizationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'BusinessRule_organizationId_triggerEvent_enabled_idx_f58c082e';
+                  readonly prefix: 'BusinessRule_organizationId_triggerEvent_enabled_idx';
+                  readonly columns: readonly ['organizationId', 'triggerEvent', 'enabled'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'BusinessRule';
                     readonly columns: readonly ['organizationId'];
                   };
                   readonly target: {
@@ -1146,8 +1362,405 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
+            readonly WorkflowDefinition: {
+              columns: {
+                readonly active: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly description: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly entityType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly initialState: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly key: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly organizationId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly states: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly transitions: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['organizationId', 'key'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'WorkflowDefinition_organizationId_active_idx_0c9a1852';
+                  readonly prefix: 'WorkflowDefinition_organizationId_active_idx';
+                  readonly columns: readonly ['organizationId', 'active'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WorkflowDefinition_organizationId_idx_2e17ef41';
+                  readonly prefix: 'WorkflowDefinition_organizationId_idx';
+                  readonly columns: readonly ['organizationId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkflowDefinition';
+                    readonly columns: readonly ['organizationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Organization';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly WorkflowInstance: {
+              columns: {
+                readonly context: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly createdById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly currentState: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly definitionId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly entityId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly entityType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly organizationId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'OPEN'>;
+                  };
+                  readonly many: false;
+                };
+                readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'WorkflowInstance_createdById_idx_8bf640ed';
+                  readonly prefix: 'WorkflowInstance_createdById_idx';
+                  readonly columns: readonly ['createdById'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WorkflowInstance_definitionId_idx_4d3f79b8';
+                  readonly prefix: 'WorkflowInstance_definitionId_idx';
+                  readonly columns: readonly ['definitionId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WorkflowInstance_organizationId_definitionId_idx_dc7a6e13';
+                  readonly prefix: 'WorkflowInstance_organizationId_definitionId_idx';
+                  readonly columns: readonly ['organizationId', 'definitionId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WorkflowInstance_organizationId_idx_2e17ef41';
+                  readonly prefix: 'WorkflowInstance_organizationId_idx';
+                  readonly columns: readonly ['organizationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WorkflowInstance_organizationId_status_createdAt_idx_0185a408';
+                  readonly prefix: 'WorkflowInstance_organizationId_status_createdAt_idx';
+                  readonly columns: readonly ['organizationId', 'status', 'createdAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkflowInstance';
+                    readonly columns: readonly ['createdById'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkflowInstance';
+                    readonly columns: readonly ['definitionId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkflowDefinition';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkflowInstance';
+                    readonly columns: readonly ['organizationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Organization';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly WorkflowTransitionLog: {
+              columns: {
+                readonly actorId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly comment: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly fromState: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly instanceId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly organizationId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly toState: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly transitionKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'WorkflowTransitionLog_actorId_idx_a58f6b4b';
+                  readonly prefix: 'WorkflowTransitionLog_actorId_idx';
+                  readonly columns: readonly ['actorId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WorkflowTransitionLog_instanceId_idx_426b851a';
+                  readonly prefix: 'WorkflowTransitionLog_instanceId_idx';
+                  readonly columns: readonly ['instanceId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WorkflowTransitionLog_organizationId_idx_2e17ef41';
+                  readonly prefix: 'WorkflowTransitionLog_organizationId_idx';
+                  readonly columns: readonly ['organizationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'wf_log_org_inst_created_idx';
+                  readonly columns: readonly ['organizationId', 'instanceId', 'createdAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkflowTransitionLog';
+                    readonly columns: readonly ['actorId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkflowTransitionLog';
+                    readonly columns: readonly ['instanceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkflowInstance';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WorkflowTransitionLog';
+                    readonly columns: readonly ['organizationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Organization';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
+            readonly BusinessRuleActionType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['START_WORKFLOW', 'AUDIT_ALERT'];
+            };
             readonly MembershipRole: {
               readonly kind: 'valueSet';
               readonly values: readonly ['OWNER', 'ADMIN', 'MEMBER'];
@@ -1155,6 +1768,10 @@ type ContractBase = Omit<
             readonly StockMovementType: {
               readonly kind: 'valueSet';
               readonly values: readonly ['IN', 'OUT', 'ADJUSTMENT'];
+            };
+            readonly WorkflowInstanceStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['OPEN', 'COMPLETED', 'CANCELLED'];
             };
           };
         };
@@ -1168,6 +1785,10 @@ type ContractBase = Omit<
   readonly targetFamily: 'sql';
   readonly roots: {
     readonly AuditLog: { readonly namespace: 'public' & NamespaceId; readonly model: 'AuditLog' };
+    readonly BusinessRule: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'BusinessRule';
+    };
     readonly InventoryItem: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'InventoryItem';
@@ -1190,6 +1811,18 @@ type ContractBase = Omit<
       readonly model: 'StockMovement';
     };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+    readonly WorkflowDefinition: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WorkflowDefinition';
+    };
+    readonly WorkflowInstance: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WorkflowInstance';
+    };
+    readonly WorkflowTransitionLog: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WorkflowTransitionLog';
+    };
   };
   readonly domain: {
     readonly namespaces: {
@@ -1269,6 +1902,93 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly metadata: { readonly column: 'metadata' };
                 readonly organizationId: { readonly column: 'organizationId' };
+              };
+            };
+          };
+          readonly BusinessRule: {
+            readonly fields: {
+              readonly actionConfig: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly actionType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly conditions: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly description: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly organizationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly triggerEvent: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly organization: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Organization';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'BusinessRule';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly actionConfig: { readonly column: 'actionConfig' };
+                readonly actionType: { readonly column: 'actionType' };
+                readonly conditions: { readonly column: 'conditions' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly description: { readonly column: 'description' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+                readonly organizationId: { readonly column: 'organizationId' };
+                readonly triggerEvent: { readonly column: 'triggerEvent' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -1527,6 +2247,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['organizationId'];
                 };
               };
+              readonly businessRules: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'BusinessRule';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['organizationId'];
+                };
+              };
               readonly inventoryItems: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1564,6 +2295,39 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'StockMovement';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['organizationId'];
+                };
+              };
+              readonly workflowDefinitions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkflowDefinition';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['organizationId'];
+                };
+              };
+              readonly workflowInstances: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkflowInstance';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['organizationId'];
+                };
+              };
+              readonly workflowLogs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkflowTransitionLog';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -1817,6 +2581,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['actorId'];
                 };
               };
+              readonly workflowInstances: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkflowInstance';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['createdById'];
+                };
+              };
+              readonly workflowLogs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkflowTransitionLog';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['actorId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'User';
@@ -1831,8 +2617,336 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly WorkflowDefinition: {
+            readonly fields: {
+              readonly active: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly description: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly entityType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly initialState: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly key: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly organizationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly states: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly transitions: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly instances: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkflowInstance';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['definitionId'];
+                };
+              };
+              readonly organization: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Organization';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'WorkflowDefinition';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly active: { readonly column: 'active' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly description: { readonly column: 'description' };
+                readonly entityType: { readonly column: 'entityType' };
+                readonly id: { readonly column: 'id' };
+                readonly initialState: { readonly column: 'initialState' };
+                readonly key: { readonly column: 'key' };
+                readonly name: { readonly column: 'name' };
+                readonly organizationId: { readonly column: 'organizationId' };
+                readonly states: { readonly column: 'states' };
+                readonly transitions: { readonly column: 'transitions' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly WorkflowInstance: {
+            readonly fields: {
+              readonly context: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly createdById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly currentState: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly definitionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly entityId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly entityType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly organizationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly createdBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['createdById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly definition: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkflowDefinition';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['definitionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly history: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkflowTransitionLog';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['instanceId'];
+                };
+              };
+              readonly organization: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Organization';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'WorkflowInstance';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly context: { readonly column: 'context' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly createdById: { readonly column: 'createdById' };
+                readonly currentState: { readonly column: 'currentState' };
+                readonly definitionId: { readonly column: 'definitionId' };
+                readonly entityId: { readonly column: 'entityId' };
+                readonly entityType: { readonly column: 'entityType' };
+                readonly id: { readonly column: 'id' };
+                readonly organizationId: { readonly column: 'organizationId' };
+                readonly status: { readonly column: 'status' };
+                readonly title: { readonly column: 'title' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly WorkflowTransitionLog: {
+            readonly fields: {
+              readonly actorId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly comment: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly fromState: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly instanceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly organizationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly toState: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly transitionKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly actor: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['actorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly instance: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkflowInstance';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['instanceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly organization: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Organization';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'WorkflowTransitionLog';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly actorId: { readonly column: 'actorId' };
+                readonly comment: { readonly column: 'comment' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly fromState: { readonly column: 'fromState' };
+                readonly id: { readonly column: 'id' };
+                readonly instanceId: { readonly column: 'instanceId' };
+                readonly organizationId: { readonly column: 'organizationId' };
+                readonly toState: { readonly column: 'toState' };
+                readonly transitionKey: { readonly column: 'transitionKey' };
+              };
+            };
+          };
         };
         readonly enum: {
+          readonly BusinessRuleActionType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'START_WORKFLOW'; readonly value: 'START_WORKFLOW' },
+              { readonly name: 'AUDIT_ALERT'; readonly value: 'AUDIT_ALERT' },
+            ];
+          };
           readonly MembershipRole: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -1849,8 +2963,20 @@ type ContractBase = Omit<
               { readonly name: 'ADJUSTMENT'; readonly value: 'ADJUSTMENT' },
             ];
           };
+          readonly WorkflowInstanceStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'OPEN'; readonly value: 'OPEN' },
+              { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+              { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+            ];
+          };
         };
         readonly enumMemberTypes?: {
+          readonly BusinessRuleActionType: readonly [
+            { readonly name: 'START_WORKFLOW'; readonly value: 'START_WORKFLOW' },
+            { readonly name: 'AUDIT_ALERT'; readonly value: 'AUDIT_ALERT' },
+          ];
           readonly MembershipRole: readonly [
             { readonly name: 'OWNER'; readonly value: 'OWNER' },
             { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
@@ -1860,6 +2986,11 @@ type ContractBase = Omit<
             { readonly name: 'IN'; readonly value: 'IN' },
             { readonly name: 'OUT'; readonly value: 'OUT' },
             { readonly name: 'ADJUSTMENT'; readonly value: 'ADJUSTMENT' },
+          ];
+          readonly WorkflowInstanceStatus: readonly [
+            { readonly name: 'OPEN'; readonly value: 'OPEN' },
+            { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+            { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
           ];
         };
       };
@@ -1912,6 +3043,43 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'AuditLog';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'BusinessRule';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'BusinessRule';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'BusinessRule';
+            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },
@@ -2103,6 +3271,100 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'User';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'WorkflowDefinition';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'WorkflowDefinition';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'WorkflowDefinition';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'WorkflowInstance';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'WorkflowInstance';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'WorkflowInstance';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'WorkflowTransitionLog';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'WorkflowTransitionLog';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

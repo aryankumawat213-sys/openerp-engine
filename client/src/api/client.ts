@@ -2,6 +2,8 @@ import type {
   ApiErrorResponse,
   AuditLogRecord,
   AuthResponse,
+  BusinessRule,
+  BusinessRuleActionType,
   CurrentUser,
   EngineManifest,
   InventoryItem,
@@ -12,8 +14,16 @@ import type {
   Organization,
   OrganizationModuleRecord,
   PublicUser,
+  RuleCondition,
+  RuleTestResult,
   StockMovement,
   StockMovementType,
+  WorkflowDefinition,
+  WorkflowInstance,
+  WorkflowInstanceStatus,
+  WorkflowStateDef,
+  WorkflowTransitionDef,
+  WorkflowTransitionLog,
 } from '../types/api';
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1';
@@ -305,6 +315,156 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     });
+    return res.data;
+  },
+
+  // Workflows
+  async listWorkflowDefinitions(organizationId: string): Promise<WorkflowDefinition[]> {
+    const res = await request<{ success: true; data: WorkflowDefinition[] }>(
+      `/organizations/${organizationId}/workflows/definitions`
+    );
+    return res.data;
+  },
+
+  async createWorkflowDefinition(
+    organizationId: string,
+    body: {
+      key: string;
+      name: string;
+      description?: string;
+      entityType: string;
+      initialState: string;
+      states: WorkflowStateDef[];
+      transitions: WorkflowTransitionDef[];
+      active?: boolean;
+    }
+  ): Promise<WorkflowDefinition> {
+    const res = await request<{ success: true; data: WorkflowDefinition }>(
+      `/organizations/${organizationId}/workflows/definitions`,
+      { method: 'POST', body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
+  async updateWorkflowDefinition(
+    organizationId: string,
+    definitionId: string,
+    body: { active?: boolean; name?: string }
+  ): Promise<WorkflowDefinition> {
+    const res = await request<{ success: true; data: WorkflowDefinition }>(
+      `/organizations/${organizationId}/workflows/definitions/${definitionId}`,
+      { method: 'PATCH', body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
+  async deleteWorkflowDefinition(organizationId: string, definitionId: string): Promise<void> {
+    await request(`/organizations/${organizationId}/workflows/definitions/${definitionId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async listWorkflowInstances(
+    organizationId: string,
+    params: { status?: WorkflowInstanceStatus } = {}
+  ): Promise<WorkflowInstance[]> {
+    const qs = params.status ? `?status=${params.status}` : '';
+    const res = await request<{ success: true; data: WorkflowInstance[] }>(
+      `/organizations/${organizationId}/workflows/instances${qs}`
+    );
+    return res.data;
+  },
+
+  async getWorkflowInstance(
+    organizationId: string,
+    instanceId: string
+  ): Promise<WorkflowInstance> {
+    const res = await request<{ success: true; data: WorkflowInstance }>(
+      `/organizations/${organizationId}/workflows/instances/${instanceId}`
+    );
+    return res.data;
+  },
+
+  async startWorkflowInstance(
+    organizationId: string,
+    body: { workflowKey: string; title: string; entityId?: string }
+  ): Promise<WorkflowInstance> {
+    const res = await request<{ success: true; data: WorkflowInstance }>(
+      `/organizations/${organizationId}/workflows/instances`,
+      { method: 'POST', body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
+  async executeWorkflowTransition(
+    organizationId: string,
+    instanceId: string,
+    body: { transitionKey: string; comment?: string }
+  ): Promise<{ instance: WorkflowInstance; log: WorkflowTransitionLog }> {
+    const res = await request<{
+      success: true;
+      data: { instance: WorkflowInstance; log: WorkflowTransitionLog };
+    }>(`/organizations/${organizationId}/workflows/instances/${instanceId}/transitions`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return res.data;
+  },
+
+  // Business Rules
+  async listBusinessRules(organizationId: string): Promise<BusinessRule[]> {
+    const res = await request<{ success: true; data: BusinessRule[] }>(
+      `/organizations/${organizationId}/rules`
+    );
+    return res.data;
+  },
+
+  async createBusinessRule(
+    organizationId: string,
+    body: {
+      name: string;
+      description?: string;
+      triggerEvent: string;
+      conditions: RuleCondition[];
+      actionType: BusinessRuleActionType;
+      actionConfig: Record<string, unknown>;
+      enabled?: boolean;
+    }
+  ): Promise<BusinessRule> {
+    const res = await request<{ success: true; data: BusinessRule }>(
+      `/organizations/${organizationId}/rules`,
+      { method: 'POST', body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
+  async toggleBusinessRule(
+    organizationId: string,
+    ruleId: string,
+    enabled: boolean
+  ): Promise<BusinessRule> {
+    const res = await request<{ success: true; data: BusinessRule }>(
+      `/organizations/${organizationId}/rules/${ruleId}`,
+      { method: 'PATCH', body: JSON.stringify({ enabled }) }
+    );
+    return res.data;
+  },
+
+  async deleteBusinessRule(organizationId: string, ruleId: string): Promise<void> {
+    await request(`/organizations/${organizationId}/rules/${ruleId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async testBusinessRule(
+    organizationId: string,
+    ruleId: string,
+    payload: Record<string, unknown>
+  ): Promise<RuleTestResult> {
+    const res = await request<{ success: true; data: RuleTestResult }>(
+      `/organizations/${organizationId}/rules/${ruleId}/test`,
+      { method: 'POST', body: JSON.stringify({ payload }) }
+    );
     return res.data;
   },
 };

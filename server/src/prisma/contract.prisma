@@ -18,6 +18,17 @@ enum StockMovementType {
   ADJUSTMENT
 }
 
+enum WorkflowInstanceStatus {
+  OPEN
+  COMPLETED
+  CANCELLED
+}
+
+enum BusinessRuleActionType {
+  START_WORKFLOW
+  AUDIT_ALERT
+}
+
 model Organization {
   id        String       @id @onCreate(uuid())
   name      String
@@ -25,11 +36,15 @@ model Organization {
   createdAt DateTime     @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 
-  memberships    Membership[]
-  modules        OrganizationModule[]
-  auditLogs      AuditLog[]
-  inventoryItems InventoryItem[]
-  stockMovements StockMovement[]
+  memberships         Membership[]
+  modules             OrganizationModule[]
+  auditLogs           AuditLog[]
+  inventoryItems      InventoryItem[]
+  stockMovements      StockMovement[]
+  workflowDefinitions WorkflowDefinition[]
+  workflowInstances   WorkflowInstance[]
+  workflowLogs        WorkflowTransitionLog[]
+  businessRules       BusinessRule[]
 }
 
 model User {
@@ -40,9 +55,11 @@ model User {
   createdAt    DateTime     @default(now()) @onCreate(now())
   updatedAt    temporal.UpdatedAt
 
-  memberships    Membership[]
-  auditLogs      AuditLog[]
-  stockMovements StockMovement[]
+  memberships       Membership[]
+  auditLogs         AuditLog[]
+  stockMovements    StockMovement[]
+  workflowInstances WorkflowInstance[]
+  workflowLogs      WorkflowTransitionLog[]
 }
 
 model Membership {
@@ -136,4 +153,84 @@ model StockMovement {
 
   @@index([organizationId, itemId, createdAt])
   @@index([organizationId, createdAt])
+}
+
+model WorkflowDefinition {
+  id             String   @id @onCreate(uuid())
+  organizationId String
+  key            String
+  name           String
+  description    String?
+  entityType     String
+  initialState   String
+  states         Json
+  transitions    Json
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  instances    WorkflowInstance[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId, active])
+}
+
+model WorkflowInstance {
+  id             String                 @id @onCreate(uuid())
+  organizationId String
+  definitionId   String
+  entityType     String
+  entityId       String?
+  title          String
+  currentState   String
+  status         WorkflowInstanceStatus @default(OPEN)
+  context        Json?
+  createdById    String?
+  createdAt      DateTime               @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  definition   WorkflowDefinition      @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  createdBy    User?                   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  history      WorkflowTransitionLog[]
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, definitionId])
+}
+
+model WorkflowTransitionLog {
+  id             String   @id @onCreate(uuid())
+  organizationId String
+  instanceId     String
+  transitionKey  String
+  fromState      String
+  toState        String
+  actorId        String?
+  comment        String?
+  createdAt      DateTime @default(now()) @onCreate(now())
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  instance     WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  actor        User?            @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, instanceId, createdAt], map: "wf_log_org_inst_created_idx")
+}
+
+model BusinessRule {
+  id             String                 @id @onCreate(uuid())
+  organizationId String
+  name           String
+  description    String?
+  triggerEvent   String
+  conditions     Json
+  actionType     BusinessRuleActionType
+  actionConfig   Json
+  enabled        Boolean                @default(true)
+  createdAt      DateTime               @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, triggerEvent, enabled])
 }

@@ -6,6 +6,8 @@ import { InventoryPage } from './components/InventoryPage';
 import { MembersPage } from './components/MembersPage';
 import { ModulesPage } from './components/ModulesPage';
 import { OverviewPage } from './components/OverviewPage';
+import { RulesPage } from './components/RulesPage';
+import { WorkflowsPage } from './components/WorkflowsPage';
 import type {
   CurrentUser,
   EngineManifest,
@@ -13,7 +15,14 @@ import type {
   OrganizationModuleRecord,
 } from './types/api';
 
-type NavView = 'overview' | 'modules' | 'members' | 'audit-logs' | 'inventory';
+type NavView =
+  | 'overview'
+  | 'modules'
+  | 'members'
+  | 'audit-logs'
+  | 'inventory'
+  | 'workflows'
+  | 'rules';
 
 export function App() {
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -123,14 +132,21 @@ export function App() {
   const activeRole: MembershipRole = activeMembership?.role ?? 'MEMBER';
   const enabledKeys = new Set(orgModules.filter((m) => m.enabled).map((m) => m.module.key));
   const inventoryEnabled = enabledKeys.has('inventory');
+  const workflowsEnabled = enabledKeys.has('workflows');
+  const rulesEnabled = enabledKeys.has('rules');
+  const hasAnyFeatureModule = inventoryEnabled || workflowsEnabled || rulesEnabled;
   const canViewAudit = activeRole === 'OWNER' || activeRole === 'ADMIN';
 
   const effectiveView: NavView =
     view === 'inventory' && !inventoryEnabled
       ? 'overview'
-      : view === 'audit-logs' && !canViewAudit
+      : view === 'workflows' && !workflowsEnabled
         ? 'overview'
-        : view;
+        : view === 'rules' && !rulesEnabled
+          ? 'overview'
+          : view === 'audit-logs' && !canViewAudit
+            ? 'overview'
+            : view;
 
   return (
     <div className="app-shell">
@@ -242,7 +258,7 @@ export function App() {
             <div>
               <div className="section-label">Enabled Modules</div>
               <div className="nav-list">
-                {inventoryEnabled ? (
+                {inventoryEnabled && (
                   <button
                     className={`nav-btn ${effectiveView === 'inventory' ? 'active' : ''}`}
                     onClick={() => setView('inventory')}
@@ -250,7 +266,26 @@ export function App() {
                     <span>Inventory</span>
                     <span className="badge badge-success">On</span>
                   </button>
-                ) : (
+                )}
+                {workflowsEnabled && (
+                  <button
+                    className={`nav-btn ${effectiveView === 'workflows' ? 'active' : ''}`}
+                    onClick={() => setView('workflows')}
+                  >
+                    <span>Workflows</span>
+                    <span className="badge badge-success">On</span>
+                  </button>
+                )}
+                {rulesEnabled && (
+                  <button
+                    className={`nav-btn ${effectiveView === 'rules' ? 'active' : ''}`}
+                    onClick={() => setView('rules')}
+                  >
+                    <span>Business Rules</span>
+                    <span className="badge badge-success">On</span>
+                  </button>
+                )}
+                {!hasAnyFeatureModule && (
                   <div className="muted" style={{ fontSize: '0.8rem', padding: '4px 10px' }}>
                     Enable modules from the Registry to unlock them here.
                   </div>
@@ -356,6 +391,10 @@ export function App() {
             <MembersPage organizationId={activeOrg.id} currentRole={activeRole} />
           ) : effectiveView === 'audit-logs' ? (
             <AuditLogsPage organizationId={activeOrg.id} />
+          ) : effectiveView === 'workflows' ? (
+            <WorkflowsPage organizationId={activeOrg.id} role={activeRole} />
+          ) : effectiveView === 'rules' ? (
+            <RulesPage organizationId={activeOrg.id} role={activeRole} />
           ) : (
             <InventoryPage organizationId={activeOrg.id} role={activeRole} />
           )}

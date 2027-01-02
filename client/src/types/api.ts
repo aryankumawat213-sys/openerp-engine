@@ -146,3 +146,94 @@ export interface InventorySummary {
     reorderLevel: number;
   }>;
 }
+
+export type WorkflowInstanceStatus = 'OPEN' | 'COMPLETED' | 'CANCELLED';
+
+export interface WorkflowStateDef {
+  key: string;
+  label: string;
+  isTerminal?: boolean;
+}
+
+export interface WorkflowTransitionDef {
+  key: string;
+  label: string;
+  from: string;
+  to: string;
+  allowedRoles?: MembershipRole[];
+}
+
+export interface WorkflowDefinition {
+  id: string;
+  organizationId: string;
+  key: string;
+  name: string;
+  description: string | null;
+  entityType: string;
+  initialState: string;
+  states: WorkflowStateDef[];
+  transitions: WorkflowTransitionDef[];
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WorkflowTransitionLog {
+  id: string;
+  organizationId: string;
+  instanceId: string;
+  transitionKey: string;
+  fromState: string;
+  toState: string;
+  actorId: string | null;
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface WorkflowInstance {
+  id: string;
+  organizationId: string;
+  definitionId: string;
+  entityType: string;
+  entityId: string | null;
+  title: string;
+  currentState: string;
+  status: WorkflowInstanceStatus;
+  context: Record<string, unknown> | null;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+  definition: WorkflowDefinition;
+  history?: WorkflowTransitionLog[];
+}
+
+export type RuleOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'contains' | 'in';
+export type BusinessRuleActionType = 'START_WORKFLOW' | 'AUDIT_ALERT';
+
+export interface RuleCondition {
+  field: string;
+  operator: RuleOperator;
+  value: string | number | boolean | null | Array<string | number | boolean>;
+}
+
+export interface BusinessRule {
+  id: string;
+  organizationId: string;
+  name: string;
+  description: string | null;
+  triggerEvent: string;
+  conditions: RuleCondition[];
+  actionType: BusinessRuleActionType;
+  actionConfig: Record<string, unknown>;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RuleTestResult {
+  ruleId: string;
+  ruleName: string;
+  triggerEvent: string;
+  matched: boolean;
+  preview: Record<string, unknown> | null;
+}
