@@ -65,6 +65,7 @@ export function AuditLogsPage({ organizationId }: AuditLogsPageProps) {
               <option value="membership">membership</option>
               <option value="organization_module">organization_module</option>
               <option value="inventory_item">inventory_item</option>
+              <option value="invoice">invoice</option>
               <option value="workflow_definition">workflow_definition</option>
               <option value="workflow_instance">workflow_instance</option>
               <option value="business_rule">business_rule</option>

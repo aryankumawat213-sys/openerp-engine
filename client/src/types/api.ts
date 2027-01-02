@@ -237,3 +237,63 @@ export interface RuleTestResult {
   matched: boolean;
   preview: Record<string, unknown> | null;
 }
+
+export type InvoiceStatus = 'DRAFT' | 'SENT' | 'PAID' | 'VOID';
+export type PaymentMethod = 'BANK_TRANSFER' | 'CARD' | 'CASH' | 'OTHER';
+
+export interface InvoiceLineItem {
+  id: string;
+  organizationId: string;
+  invoiceId: string;
+  description: string;
+  quantity: number;
+  unitPriceCents: number;
+  lineTotalCents: number;
+  createdAt: string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  organizationId: string;
+  invoiceId: string;
+  amountCents: number;
+  method: PaymentMethod;
+  reference: string | null;
+  notes: string | null;
+  recordedById: string | null;
+  paidAt: string;
+}
+
+export interface InvoiceRecord {
+  id: string;
+  organizationId: string;
+  invoiceNumber: string;
+  customerName: string;
+  customerEmail: string | null;
+  currency: string;
+  status: InvoiceStatus;
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
+  paidCents: number;
+  dueDate: string | null;
+  issuedAt: string | null;
+  paidAt: string | null;
+  notes: string | null;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lineItems?: InvoiceLineItem[];
+  payments?: PaymentRecord[];
+}
+
+export interface FinanceSummary {
+  totalInvoices: number;
+  draftCount: number;
+  sentCount: number;
+  paidCount: number;
+  voidCount: number;
+  totalBilledCents: number;
+  totalCollectedCents: number;
+  outstandingCents: number;
+}

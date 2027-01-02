@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'b1e95198b8cc409bafc9a91c780ec7b2ca4594ab66968e3fde9364f23620e9af'>;
+  StorageHashBase<'890faef37173213095d09c6f8e0a04f5fdc3e01a0713830013c809c2d9021b30'>;
 export type ExecutionHash =
-  ExecutionHashBase<'a0eb64475dd950e7cf40226a35278161f157d7a9fcae45f28c427c7a6bedde81'>;
+  ExecutionHashBase<'26c84792f6817c386be153ea83b80bb888a4dd6864c2f08c9129a3f0f8d4f381'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -299,10 +299,22 @@ type FieldTypeOverrides = {
           readonly input: 'START_WORKFLOW' | 'AUDIT_ALERT';
         };
       };
+      readonly Invoice: {
+        readonly status: {
+          readonly output: 'DRAFT' | 'SENT' | 'PAID' | 'VOID';
+          readonly input: 'DRAFT' | 'SENT' | 'PAID' | 'VOID';
+        };
+      };
       readonly Membership: {
         readonly role: {
           readonly output: 'OWNER' | 'ADMIN' | 'MEMBER';
           readonly input: 'OWNER' | 'ADMIN' | 'MEMBER';
+        };
+      };
+      readonly Payment: {
+        readonly method: {
+          readonly output: 'BANK_TRANSFER' | 'CARD' | 'CASH' | 'OTHER';
+          readonly input: 'BANK_TRANSFER' | 'CARD' | 'CASH' | 'OTHER';
         };
       };
       readonly StockMovement: {
@@ -344,10 +356,22 @@ type ColumnTypeOverrides = {
         readonly input: 'START_WORKFLOW' | 'AUDIT_ALERT';
       };
     };
+    readonly Invoice: {
+      readonly status: {
+        readonly output: 'DRAFT' | 'SENT' | 'PAID' | 'VOID';
+        readonly input: 'DRAFT' | 'SENT' | 'PAID' | 'VOID';
+      };
+    };
     readonly Membership: {
       readonly role: {
         readonly output: 'OWNER' | 'ADMIN' | 'MEMBER';
         readonly input: 'OWNER' | 'ADMIN' | 'MEMBER';
+      };
+    };
+    readonly Payment: {
+      readonly method: {
+        readonly output: 'BANK_TRANSFER' | 'CARD' | 'CASH' | 'OTHER';
+        readonly input: 'BANK_TRANSFER' | 'CARD' | 'CASH' | 'OTHER';
       };
     };
     readonly StockMovement: {
@@ -424,6 +448,44 @@ export namespace Models {
     organization: public_Organization;
     readonly [RelationKeys]?: 'movements' | 'organization';
   };
+  export type public_Invoice = {
+    createdAt: FieldOutputTypes['public']['Invoice']['createdAt'];
+    createdById: FieldOutputTypes['public']['Invoice']['createdById'];
+    currency: FieldOutputTypes['public']['Invoice']['currency'];
+    customerEmail: FieldOutputTypes['public']['Invoice']['customerEmail'];
+    customerName: FieldOutputTypes['public']['Invoice']['customerName'];
+    dueDate: FieldOutputTypes['public']['Invoice']['dueDate'];
+    id: FieldOutputTypes['public']['Invoice']['id'];
+    invoiceNumber: FieldOutputTypes['public']['Invoice']['invoiceNumber'];
+    issuedAt: FieldOutputTypes['public']['Invoice']['issuedAt'];
+    notes: FieldOutputTypes['public']['Invoice']['notes'];
+    organizationId: FieldOutputTypes['public']['Invoice']['organizationId'];
+    paidAt: FieldOutputTypes['public']['Invoice']['paidAt'];
+    paidCents: FieldOutputTypes['public']['Invoice']['paidCents'];
+    status: FieldOutputTypes['public']['Invoice']['status'];
+    subtotalCents: FieldOutputTypes['public']['Invoice']['subtotalCents'];
+    taxCents: FieldOutputTypes['public']['Invoice']['taxCents'];
+    totalCents: FieldOutputTypes['public']['Invoice']['totalCents'];
+    updatedAt: FieldOutputTypes['public']['Invoice']['updatedAt'];
+    createdBy: public_User | null;
+    lineItems: public_InvoiceLineItem[];
+    organization: public_Organization;
+    payments: public_Payment[];
+    readonly [RelationKeys]?: 'createdBy' | 'lineItems' | 'organization' | 'payments';
+  };
+  export type public_InvoiceLineItem = {
+    createdAt: FieldOutputTypes['public']['InvoiceLineItem']['createdAt'];
+    description: FieldOutputTypes['public']['InvoiceLineItem']['description'];
+    id: FieldOutputTypes['public']['InvoiceLineItem']['id'];
+    invoiceId: FieldOutputTypes['public']['InvoiceLineItem']['invoiceId'];
+    lineTotalCents: FieldOutputTypes['public']['InvoiceLineItem']['lineTotalCents'];
+    organizationId: FieldOutputTypes['public']['InvoiceLineItem']['organizationId'];
+    quantity: FieldOutputTypes['public']['InvoiceLineItem']['quantity'];
+    unitPriceCents: FieldOutputTypes['public']['InvoiceLineItem']['unitPriceCents'];
+    invoice: public_Invoice;
+    organization: public_Organization;
+    readonly [RelationKeys]?: 'invoice' | 'organization';
+  };
   export type public_Membership = {
     createdAt: FieldOutputTypes['public']['Membership']['createdAt'];
     id: FieldOutputTypes['public']['Membership']['id'];
@@ -452,8 +514,11 @@ export namespace Models {
     auditLogs: public_AuditLog[];
     businessRules: public_BusinessRule[];
     inventoryItems: public_InventoryItem[];
+    invoiceLineItems: public_InvoiceLineItem[];
+    invoices: public_Invoice[];
     memberships: public_Membership[];
     modules: public_OrganizationModule[];
+    payments: public_Payment[];
     stockMovements: public_StockMovement[];
     workflowDefinitions: public_WorkflowDefinition[];
     workflowInstances: public_WorkflowInstance[];
@@ -462,8 +527,11 @@ export namespace Models {
       | 'auditLogs'
       | 'businessRules'
       | 'inventoryItems'
+      | 'invoiceLineItems'
+      | 'invoices'
       | 'memberships'
       | 'modules'
+      | 'payments'
       | 'stockMovements'
       | 'workflowDefinitions'
       | 'workflowInstances'
@@ -478,6 +546,21 @@ export namespace Models {
     module: public_Module;
     organization: public_Organization;
     readonly [RelationKeys]?: 'module' | 'organization';
+  };
+  export type public_Payment = {
+    amountCents: FieldOutputTypes['public']['Payment']['amountCents'];
+    id: FieldOutputTypes['public']['Payment']['id'];
+    invoiceId: FieldOutputTypes['public']['Payment']['invoiceId'];
+    method: FieldOutputTypes['public']['Payment']['method'];
+    notes: FieldOutputTypes['public']['Payment']['notes'];
+    organizationId: FieldOutputTypes['public']['Payment']['organizationId'];
+    paidAt: FieldOutputTypes['public']['Payment']['paidAt'];
+    recordedById: FieldOutputTypes['public']['Payment']['recordedById'];
+    reference: FieldOutputTypes['public']['Payment']['reference'];
+    invoice: public_Invoice;
+    organization: public_Organization;
+    recordedBy: public_User | null;
+    readonly [RelationKeys]?: 'invoice' | 'organization' | 'recordedBy';
   };
   export type public_StockMovement = {
     actorId: FieldOutputTypes['public']['StockMovement']['actorId'];
@@ -503,12 +586,20 @@ export namespace Models {
     passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     auditLogs: public_AuditLog[];
+    createdInvoices: public_Invoice[];
     memberships: public_Membership[];
+    recordedPayments: public_Payment[];
     stockMovements: public_StockMovement[];
     workflowInstances: public_WorkflowInstance[];
     workflowLogs: public_WorkflowTransitionLog[];
     readonly [RelationKeys]?:
-      'auditLogs' | 'memberships' | 'stockMovements' | 'workflowInstances' | 'workflowLogs';
+      | 'auditLogs'
+      | 'createdInvoices'
+      | 'memberships'
+      | 'recordedPayments'
+      | 'stockMovements'
+      | 'workflowInstances'
+      | 'workflowLogs';
   };
   export type public_WorkflowDefinition = {
     active: FieldOutputTypes['public']['WorkflowDefinition']['active'];
@@ -568,10 +659,13 @@ export declare const models: {
     AuditLog: Models.public_AuditLog;
     BusinessRule: Models.public_BusinessRule;
     InventoryItem: Models.public_InventoryItem;
+    Invoice: Models.public_Invoice;
+    InvoiceLineItem: Models.public_InvoiceLineItem;
     Membership: Models.public_Membership;
     Module: Models.public_Module;
     Organization: Models.public_Organization;
     OrganizationModule: Models.public_OrganizationModule;
+    Payment: Models.public_Payment;
     StockMovement: Models.public_StockMovement;
     User: Models.public_User;
     WorkflowDefinition: Models.public_WorkflowDefinition;
@@ -932,6 +1026,298 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly Invoice: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly createdById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly currency: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'USD'>;
+                  };
+                  readonly many: false;
+                };
+                readonly customerEmail: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly customerName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly dueDate: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly invoiceNumber: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly issuedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly organizationId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paidAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly paidCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'DRAFT'>;
+                  };
+                  readonly many: false;
+                };
+                readonly subtotalCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly taxCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly totalCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['organizationId', 'invoiceNumber'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'Invoice_createdById_idx_8bf640ed';
+                  readonly prefix: 'Invoice_createdById_idx';
+                  readonly columns: readonly ['createdById'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Invoice_organizationId_idx_2e17ef41';
+                  readonly prefix: 'Invoice_organizationId_idx';
+                  readonly columns: readonly ['organizationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'fin_inv_org_status_created_idx';
+                  readonly columns: readonly ['organizationId', 'status', 'createdAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Invoice';
+                    readonly columns: readonly ['createdById'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Invoice';
+                    readonly columns: readonly ['organizationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Organization';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly InvoiceLineItem: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly description: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly invoiceId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly lineTotalCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly organizationId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly quantity: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly unitPriceCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'InvoiceLineItem_invoiceId_idx_d5c4f70e';
+                  readonly prefix: 'InvoiceLineItem_invoiceId_idx';
+                  readonly columns: readonly ['invoiceId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'InvoiceLineItem_organizationId_idx_2e17ef41';
+                  readonly prefix: 'InvoiceLineItem_organizationId_idx';
+                  readonly columns: readonly ['organizationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'fin_line_org_inv_idx';
+                  readonly columns: readonly ['organizationId', 'invoiceId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'InvoiceLineItem';
+                    readonly columns: readonly ['invoiceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Invoice';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'InvoiceLineItem';
+                    readonly columns: readonly ['organizationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Organization';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly Membership: {
               columns: {
                 readonly createdAt: {
@@ -1172,6 +1558,135 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Organization';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly Payment: {
+              columns: {
+                readonly amountCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly invoiceId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly method: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'BANK_TRANSFER'>;
+                  };
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly organizationId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paidAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly recordedById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly reference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Payment_invoiceId_idx_d5c4f70e';
+                  readonly prefix: 'Payment_invoiceId_idx';
+                  readonly columns: readonly ['invoiceId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Payment_organizationId_idx_2e17ef41';
+                  readonly prefix: 'Payment_organizationId_idx';
+                  readonly columns: readonly ['organizationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Payment_recordedById_idx_6595df66';
+                  readonly prefix: 'Payment_recordedById_idx';
+                  readonly columns: readonly ['recordedById'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'fin_pay_org_inv_paid_idx';
+                  readonly columns: readonly ['organizationId', 'invoiceId', 'paidAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['invoiceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Invoice';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['organizationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Organization';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['recordedById'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1761,9 +2276,17 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['START_WORKFLOW', 'AUDIT_ALERT'];
             };
+            readonly InvoiceStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['DRAFT', 'SENT', 'PAID', 'VOID'];
+            };
             readonly MembershipRole: {
               readonly kind: 'valueSet';
               readonly values: readonly ['OWNER', 'ADMIN', 'MEMBER'];
+            };
+            readonly PaymentMethod: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['BANK_TRANSFER', 'CARD', 'CASH', 'OTHER'];
             };
             readonly StockMovementType: {
               readonly kind: 'valueSet';
@@ -1793,6 +2316,11 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'InventoryItem';
     };
+    readonly Invoice: { readonly namespace: 'public' & NamespaceId; readonly model: 'Invoice' };
+    readonly InvoiceLineItem: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'InvoiceLineItem';
+    };
     readonly Membership: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Membership';
@@ -1806,6 +2334,7 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'OrganizationModule';
     };
+    readonly Payment: { readonly namespace: 'public' & NamespaceId; readonly model: 'Payment' };
     readonly StockMovement: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'StockMovement';
@@ -2090,6 +2619,251 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Invoice: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly createdById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly currency: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly customerEmail: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly customerName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly dueDate: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly invoiceNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly issuedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly organizationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paidAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly paidCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly subtotalCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly taxCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly totalCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly createdBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['createdById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly lineItems: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'InvoiceLineItem';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['invoiceId'];
+                };
+              };
+              readonly organization: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Organization';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly payments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['invoiceId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Invoice';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly createdById: { readonly column: 'createdById' };
+                readonly currency: { readonly column: 'currency' };
+                readonly customerEmail: { readonly column: 'customerEmail' };
+                readonly customerName: { readonly column: 'customerName' };
+                readonly dueDate: { readonly column: 'dueDate' };
+                readonly id: { readonly column: 'id' };
+                readonly invoiceNumber: { readonly column: 'invoiceNumber' };
+                readonly issuedAt: { readonly column: 'issuedAt' };
+                readonly notes: { readonly column: 'notes' };
+                readonly organizationId: { readonly column: 'organizationId' };
+                readonly paidAt: { readonly column: 'paidAt' };
+                readonly paidCents: { readonly column: 'paidCents' };
+                readonly status: { readonly column: 'status' };
+                readonly subtotalCents: { readonly column: 'subtotalCents' };
+                readonly taxCents: { readonly column: 'taxCents' };
+                readonly totalCents: { readonly column: 'totalCents' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly InvoiceLineItem: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly description: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly invoiceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lineTotalCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly organizationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly quantity: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly unitPriceCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly invoice: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Invoice';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['invoiceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly organization: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Organization';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'InvoiceLineItem';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly description: { readonly column: 'description' };
+                readonly id: { readonly column: 'id' };
+                readonly invoiceId: { readonly column: 'invoiceId' };
+                readonly lineTotalCents: { readonly column: 'lineTotalCents' };
+                readonly organizationId: { readonly column: 'organizationId' };
+                readonly quantity: { readonly column: 'quantity' };
+                readonly unitPriceCents: { readonly column: 'unitPriceCents' };
+              };
+            };
+          };
           readonly Membership: {
             readonly fields: {
               readonly createdAt: {
@@ -2269,6 +3043,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['organizationId'];
                 };
               };
+              readonly invoiceLineItems: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'InvoiceLineItem';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['organizationId'];
+                };
+              };
+              readonly invoices: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Invoice';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['organizationId'];
+                };
+              };
               readonly memberships: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2284,6 +3080,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'OrganizationModule';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['organizationId'];
+                };
+              };
+              readonly payments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -2410,6 +3217,100 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly moduleId: { readonly column: 'moduleId' };
                 readonly organizationId: { readonly column: 'organizationId' };
+              };
+            };
+          };
+          readonly Payment: {
+            readonly fields: {
+              readonly amountCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly invoiceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly method: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly organizationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paidAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly recordedById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reference: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly invoice: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Invoice';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['invoiceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly organization: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Organization';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly recordedBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['recordedById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Payment';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly amountCents: { readonly column: 'amountCents' };
+                readonly id: { readonly column: 'id' };
+                readonly invoiceId: { readonly column: 'invoiceId' };
+                readonly method: { readonly column: 'method' };
+                readonly notes: { readonly column: 'notes' };
+                readonly organizationId: { readonly column: 'organizationId' };
+                readonly paidAt: { readonly column: 'paidAt' };
+                readonly recordedById: { readonly column: 'recordedById' };
+                readonly reference: { readonly column: 'reference' };
               };
             };
           };
@@ -2559,6 +3460,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['actorId'];
                 };
               };
+              readonly createdInvoices: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Invoice';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['createdById'];
+                };
+              };
               readonly memberships: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2568,6 +3480,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly recordedPayments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['recordedById'];
                 };
               };
               readonly stockMovements: {
@@ -2947,12 +3870,30 @@ type ContractBase = Omit<
               { readonly name: 'AUDIT_ALERT'; readonly value: 'AUDIT_ALERT' },
             ];
           };
+          readonly InvoiceStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'DRAFT'; readonly value: 'DRAFT' },
+              { readonly name: 'SENT'; readonly value: 'SENT' },
+              { readonly name: 'PAID'; readonly value: 'PAID' },
+              { readonly name: 'VOID'; readonly value: 'VOID' },
+            ];
+          };
           readonly MembershipRole: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
               { readonly name: 'OWNER'; readonly value: 'OWNER' },
               { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
               { readonly name: 'MEMBER'; readonly value: 'MEMBER' },
+            ];
+          };
+          readonly PaymentMethod: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'BANK_TRANSFER'; readonly value: 'BANK_TRANSFER' },
+              { readonly name: 'CARD'; readonly value: 'CARD' },
+              { readonly name: 'CASH'; readonly value: 'CASH' },
+              { readonly name: 'OTHER'; readonly value: 'OTHER' },
             ];
           };
           readonly StockMovementType: {
@@ -2977,10 +3918,22 @@ type ContractBase = Omit<
             { readonly name: 'START_WORKFLOW'; readonly value: 'START_WORKFLOW' },
             { readonly name: 'AUDIT_ALERT'; readonly value: 'AUDIT_ALERT' },
           ];
+          readonly InvoiceStatus: readonly [
+            { readonly name: 'DRAFT'; readonly value: 'DRAFT' },
+            { readonly name: 'SENT'; readonly value: 'SENT' },
+            { readonly name: 'PAID'; readonly value: 'PAID' },
+            { readonly name: 'VOID'; readonly value: 'VOID' },
+          ];
           readonly MembershipRole: readonly [
             { readonly name: 'OWNER'; readonly value: 'OWNER' },
             { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
             { readonly name: 'MEMBER'; readonly value: 'MEMBER' },
+          ];
+          readonly PaymentMethod: readonly [
+            { readonly name: 'BANK_TRANSFER'; readonly value: 'BANK_TRANSFER' },
+            { readonly name: 'CARD'; readonly value: 'CARD' },
+            { readonly name: 'CASH'; readonly value: 'CASH' },
+            { readonly name: 'OTHER'; readonly value: 'OTHER' },
           ];
           readonly StockMovementType: readonly [
             { readonly name: 'IN'; readonly value: 'IN' },
@@ -3127,6 +4080,63 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 3 };
           };
           readonly ref: {
+            readonly entry: 'Invoice';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Invoice';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Invoice';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'InvoiceLineItem';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'InvoiceLineItem';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
             readonly entry: 'Membership';
             readonly field: 'createdAt';
             readonly namespace: 'public';
@@ -3214,6 +4224,26 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'OrganizationModule';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Payment';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Payment';
+            readonly field: 'paidAt';
             readonly namespace: 'public';
           };
         },

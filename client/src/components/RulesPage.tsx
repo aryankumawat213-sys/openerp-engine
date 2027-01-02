@@ -214,6 +214,9 @@ export function RulesPage({ organizationId, role }: RulesPageProps) {
                   <option value="inventory.stock_low">inventory.stock_low</option>
                   <option value="inventory.stock_adjusted">inventory.stock_adjusted</option>
                   <option value="inventory.item_created">inventory.item_created</option>
+                  <option value="finance.invoice_created">finance.invoice_created</option>
+                  <option value="finance.invoice_sent">finance.invoice_sent</option>
+                  <option value="finance.invoice_paid">finance.invoice_paid</option>
                   <option value="member.added">member.added</option>
                   <option value="module.enabled">module.enabled</option>
                 </select>

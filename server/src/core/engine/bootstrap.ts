@@ -1,4 +1,5 @@
 import { auditLogModule } from '../../modules/audit-logs/audit-log.module.js';
+import { financeModule } from '../../modules/finance/finance.module.js';
 import { inventoryModule } from '../../modules/inventory/inventory.module.js';
 import { rulesModule } from '../../modules/rules/rule.module.js';
 import { workflowModule } from '../../modules/workflows/workflow.module.js';
@@ -15,6 +16,7 @@ export function bootstrapEngine(): void {
   erpEngine.registerModule(inventoryModule);
   erpEngine.registerModule(workflowModule);
   erpEngine.registerModule(rulesModule);
+  erpEngine.registerModule(financeModule);
 
   isBootstrapped = true;
 }

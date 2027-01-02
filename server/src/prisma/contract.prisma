@@ -29,6 +29,20 @@ enum BusinessRuleActionType {
   AUDIT_ALERT
 }
 
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  VOID
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  CARD
+  CASH
+  OTHER
+}
+
 model Organization {
   id        String       @id @onCreate(uuid())
   name      String
@@ -45,6 +59,9 @@ model Organization {
   workflowInstances   WorkflowInstance[]
   workflowLogs        WorkflowTransitionLog[]
   businessRules       BusinessRule[]
+  invoices            Invoice[]
+  invoiceLineItems    InvoiceLineItem[]
+  payments            Payment[]
 }
 
 model User {
@@ -60,6 +77,8 @@ model User {
   stockMovements    StockMovement[]
   workflowInstances WorkflowInstance[]
   workflowLogs      WorkflowTransitionLog[]
+  createdInvoices   Invoice[]
+  recordedPayments  Payment[]
 }
 
 model Membership {
@@ -233,4 +252,67 @@ model BusinessRule {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, triggerEvent, enabled])
+}
+
+model Invoice {
+  id             String        @id @onCreate(uuid())
+  organizationId String
+  invoiceNumber  String
+  customerName   String
+  customerEmail  String?
+  currency       String        @default("USD")
+  status         InvoiceStatus @default(DRAFT)
+  subtotalCents  Int           @default(0)
+  taxCents       Int           @default(0)
+  totalCents     Int           @default(0)
+  paidCents      Int           @default(0)
+  dueDate        DateTime?
+  issuedAt       DateTime?
+  paidAt         DateTime?
+  notes          String?
+  createdById    String?
+  createdAt      DateTime      @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  lineItems    InvoiceLineItem[]
+  payments     Payment[]
+
+  @@unique([organizationId, invoiceNumber])
+  @@index([organizationId, status, createdAt], map: "fin_inv_org_status_created_idx")
+}
+
+model InvoiceLineItem {
+  id             String   @id @onCreate(uuid())
+  organizationId String
+  invoiceId      String
+  description    String
+  quantity       Int
+  unitPriceCents Int
+  lineTotalCents Int
+  createdAt      DateTime @default(now()) @onCreate(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, invoiceId], map: "fin_line_org_inv_idx")
+}
+
+model Payment {
+  id             String        @id @onCreate(uuid())
+  organizationId String
+  invoiceId      String
+  amountCents    Int
+  method         PaymentMethod @default(BANK_TRANSFER)
+  reference      String?
+  notes          String?
+  recordedById   String?
+  paidAt         DateTime      @default(now()) @onCreate(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  recordedBy   User?        @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, invoiceId, paidAt], map: "fin_pay_org_inv_paid_idx")
 }

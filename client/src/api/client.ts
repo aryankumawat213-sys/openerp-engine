@@ -6,13 +6,18 @@ import type {
   BusinessRuleActionType,
   CurrentUser,
   EngineManifest,
+  FinanceSummary,
   InventoryItem,
   InventorySummary,
+  InvoiceRecord,
+  InvoiceStatus,
   MembershipRecord,
   MembershipRole,
   ModuleRecord,
   Organization,
   OrganizationModuleRecord,
+  PaymentMethod,
+  PaymentRecord,
   PublicUser,
   RuleCondition,
   RuleTestResult,
@@ -472,6 +477,88 @@ export const api = {
       `/organizations/${organizationId}/rules/${ruleId}/test`,
       { method: 'POST', body: JSON.stringify({ payload }) }
     );
+    return res.data;
+  },
+
+  // Finance
+  async getFinanceSummary(organizationId: string): Promise<FinanceSummary> {
+    const res = await request<{ success: true; data: FinanceSummary }>(
+      `/organizations/${organizationId}/finance/summary`
+    );
+    return res.data;
+  },
+
+  async listInvoices(
+    organizationId: string,
+    params: { status?: InvoiceStatus } = {}
+  ): Promise<InvoiceRecord[]> {
+    const qs = params.status ? `?status=${params.status}` : '';
+    const res = await request<{ success: true; data: InvoiceRecord[] }>(
+      `/organizations/${organizationId}/finance/invoices${qs}`
+    );
+    return res.data;
+  },
+
+  async getInvoice(organizationId: string, invoiceId: string): Promise<InvoiceRecord> {
+    const res = await request<{ success: true; data: InvoiceRecord }>(
+      `/organizations/${organizationId}/finance/invoices/${invoiceId}`
+    );
+    return res.data;
+  },
+
+  async createInvoice(
+    organizationId: string,
+    body: {
+      invoiceNumber: string;
+      customerName: string;
+      customerEmail?: string;
+      currency?: string;
+      taxCents?: number;
+      dueDate?: string;
+      notes?: string;
+      lineItems: Array<{ description: string; quantity: number; unitPriceCents: number }>;
+    }
+  ): Promise<InvoiceRecord> {
+    const res = await request<{ success: true; data: InvoiceRecord }>(
+      `/organizations/${organizationId}/finance/invoices`,
+      { method: 'POST', body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
+  async sendInvoice(organizationId: string, invoiceId: string): Promise<InvoiceRecord> {
+    const res = await request<{ success: true; data: InvoiceRecord }>(
+      `/organizations/${organizationId}/finance/invoices/${invoiceId}/send`,
+      { method: 'POST' }
+    );
+    return res.data;
+  },
+
+  async voidInvoice(organizationId: string, invoiceId: string): Promise<InvoiceRecord> {
+    const res = await request<{ success: true; data: InvoiceRecord }>(
+      `/organizations/${organizationId}/finance/invoices/${invoiceId}/void`,
+      { method: 'POST' }
+    );
+    return res.data;
+  },
+
+  async recordPayment(
+    organizationId: string,
+    invoiceId: string,
+    body: {
+      amountCents: number;
+      method: PaymentMethod;
+      reference?: string;
+      notes?: string;
+    }
+  ): Promise<{ invoice: InvoiceRecord; payment: PaymentRecord }> {
+    const res = await request<{
+      success: true;
+      data: { invoice: InvoiceRecord; payment: PaymentRecord };
+    }>(`/organizations/${organizationId}/finance/invoices/${invoiceId}/payments`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
     return res.data;
   },
 };
